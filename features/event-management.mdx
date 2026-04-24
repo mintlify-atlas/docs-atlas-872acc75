@@ -1,0 +1,181 @@
+---
+title: "Event management: create, edit, and delete events"
+description: "Full Calendar supports the complete event lifecycle — creating events from time slots, viewing details, editing fields, and deleting with a confirmation dialog."
+---
+
+Every interaction in Full Calendar revolves around the `IEvent` interface. You can create a new event by clicking any empty time slot or date cell, view its details by clicking an existing event, open the edit form from within the details dialog, or delete the event through a confirmation prompt. All state changes flow through three context functions — `addEvent`, `updateEvent`, and `removeEvent` — so any component inside `CalendarProvider` can participate in the lifecycle.
+
+## The `IEvent` interface
+
+```typescript
+export interface IEvent {
+  id: number;
+  startDate: string;   // ISO-8601 string, e.g. "2024-06-15T09:00:00"
+  endDate: string;     // ISO-8601 string, e.g. "2024-06-15T09:30:00"
+  title: string;
+  color: TEventColor;
+  description: string;
+  user: IUser;
+}
+
+export interface IUser {
+  id: string;
+  name: string;
+  picturePath: string | null;
+}
+```
+
+`startDate` and `endDate` are stored as ISO-8601 strings. The dialog form accepts `Date` objects (via the `TEventFormData` Zod schema) and serialises them to ISO strings via `.toISOString()` before writing to state.
+
+## Event color type
+
+The `TEventColor` union determines the color swatch shown on every event badge and the colored background variant in month view.
+
+```typescript
+type TEventColor = "blue" | "green" | "red" | "yellow" | "purple" | "orange";
+```
+
+Each value maps to a Tailwind color class (e.g. `bg-blue-600`) so the calendar inherits your Tailwind palette without extra configuration.
+
+## Zod validation schema
+
+The add/edit dialog validates user input with `eventSchema` before calling `addEvent` or `updateEvent`.
+
+```typescript
+import { z } from "zod/v4";
+
+export const eventSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  startDate: z.date("Start date is required"),
+  endDate: z.date("End date is required"),
+  color: z.enum(["blue", "green", "red", "yellow", "purple", "orange"]),
+});
+
+export type TEventFormData = z.infer<typeof eventSchema>;
+```
+
+<Note>
+  Both `title` and `description` require at least one character. The form renders an inline `FormMessage` below each field when validation fails.
+</Note>
+
+## Dialogs
+
+<CardGroup cols={2}>
+  <Card title="Add / edit dialog" icon="calendar-plus">
+    Opens when clicking an empty time slot (pre-fills `startDate` and `endDate`) or when clicking **Edit** inside the details dialog. The form is the same component — the `event` prop determines whether `addEvent` or `updateEvent` is called on submit.
+  </Card>
+  <Card title="Event details dialog" icon="circle-info">
+    Opens when clicking an existing event. Displays the responsible user, start/end dates and times, and the description. Includes **Edit** and **Delete** action buttons.
+  </Card>
+  <Card title="Delete confirmation dialog" icon="trash">
+    An `AlertDialog` that requires a second confirmation click before calling `removeEvent`. Used both from the details dialog and from the standalone `DeleteEventDialog` component.
+  </Card>
+  <Card title="Events list dialog" icon="list">
+    Shown in month view when a cell has more events than `maxVisibleEvents` (default `3`). Lists all events for the date; clicking any row opens the details dialog.
+  </Card>
+</CardGroup>
+
+## Context functions
+
+All event mutations are exposed by `useCalendar()`.
+
+<AccordionGroup>
+  <Accordion title="addEvent(event: IEvent)">
+    Appends the event to both the full event list and the current filtered list so it appears immediately without clearing active filters.
+
+    ```tsx
+    const { addEvent } = useCalendar();
+
+    addEvent({
+      id: 42,
+      title: "Team sync",
+      description: "Weekly engineering standup",
+      startDate: "2024-06-17T10:00:00",
+      endDate: "2024-06-17T10:30:00",
+      color: "blue",
+      user: { id: "u1", name: "Alice", picturePath: null },
+    });
+    ```
+  </Accordion>
+
+  <Accordion title="updateEvent(event: IEvent)">
+    Replaces the matching event (matched by `id`) in both lists. Dates are normalised to ISO strings via `new Date(event.startDate).toISOString()` before storage.
+
+    ```tsx
+    const { updateEvent } = useCalendar();
+
+    updateEvent({ ...existingEvent, title: "Updated title" });
+    ```
+  </Accordion>
+
+  <Accordion title="removeEvent(eventId: number)">
+    Filters out the event with the given numeric `id` from both the full list and the filtered list.
+
+    ```tsx
+    const { removeEvent } = useCalendar();
+
+    removeEvent(42);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Creating an event programmatically
+
+You can bypass the dialog entirely and add events from any component inside `CalendarProvider`.
+
+```tsx
+import { useCalendar } from "@/features/calendar/contexts/calendar-context";
+import type { IEvent } from "@/features/calendar/interfaces";
+
+function AddSampleEventButton() {
+  const { addEvent } = useCalendar();
+
+  const handleClick = () => {
+    const event: IEvent = {
+      id: Math.floor(Math.random() * 1_000_000),
+      title: "Product review",
+      description: "Q2 roadmap review with stakeholders",
+      startDate: "2024-07-01T14:00:00",
+      endDate: "2024-07-01T15:00:00",
+      color: "purple",
+      user: {
+        id: "u2",
+        name: "Bob",
+        picturePath: null,
+      },
+    };
+
+    addEvent(event);
+  };
+
+  return <button onClick={handleClick}>Add sample event</button>;
+}
+```
+
+<Tip>
+  Generate a collision-resistant `id` with `crypto.randomUUID()` or a library like `nanoid` instead of `Math.random()` in production code.
+</Tip>
+
+## User assignment
+
+Each `IEvent` carries a `user` object (`IUser`) identifying the responsible person. The add dialog currently assigns a hard-coded default user when creating a new event; in a real integration you would populate `user` from your authentication context before calling `addEvent`.
+
+The `user.picturePath` field accepts a URL string or `null`. When `null`, the avatar component renders the user's initial as a fallback.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Filtering events" icon="filter" href="/features/filtering">
+    Filter the event list by color or by user.
+  </Card>
+  <Card title="Drag and drop" icon="arrows-up-down-left-right" href="/features/drag-and-drop">
+    Move and resize events directly on the time grid.
+  </Card>
+  <Card title="CalendarProvider API" icon="code" href="/api/calendar-provider">
+    Full prop reference for the provider component.
+  </Card>
+  <Card title="Types reference" icon="file-code" href="/api/types">
+    Complete list of exported TypeScript types and interfaces.
+  </Card>
+</CardGroup>

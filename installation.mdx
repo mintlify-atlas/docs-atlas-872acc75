@@ -1,0 +1,113 @@
+---
+title: "Install Full Calendar in your Next.js project"
+description: "Add the Full Calendar ShadCN block to your project with a single CLI command. No npm package — the source files are copied directly into your codebase."
+---
+
+Full Calendar is installed via the ShadCN CLI registry, not as an npm package. Running the command below copies all source files into `src/features/calendar/` in your project, so you own the code and can customize every part of it. The CLI also installs all required npm dependencies and ShadCN components automatically.
+
+## Prerequisites
+
+Before installing, make sure your project meets the following requirements:
+
+- **Next.js 14 or later** — the `Calendar` component is an async React Server Component
+- **React 18 or later**
+- **TypeScript** — the block ships with full type definitions
+- **Tailwind CSS 4** — required for all component styles
+- **ShadCN UI already initialized** — run `npx shadcn@latest init` first if you haven't already
+
+<Info>
+  If you are starting a fresh project, set up Next.js and ShadCN UI first, then return here to install Full Calendar.
+</Info>
+
+## Install
+
+<Steps>
+  <Step title="Run the ShadCN registry command">
+    In the root of your Next.js project, run:
+
+    ```bash
+    npx shadcn@latest add "https://calendar.jeraidi.dev/r/full-calendar.json"
+    ```
+
+    The CLI will resolve the registry manifest, install dependencies, and copy the component tree into your project.
+  </Step>
+
+  <Step title="Confirm the files were added">
+    After the command completes, you should see the following directory in your project:
+
+    ```
+    src/
+    └── features/
+        └── calendar/
+            ├── calendar.tsx
+            ├── calendar-body.tsx
+            ├── contexts/
+            │   ├── calendar-context.tsx
+            │   └── dnd-context.tsx
+            ├── dialogs/
+            ├── dnd/
+            ├── header/
+            ├── skeletons/
+            ├── views/
+            ├── helpers.ts
+            ├── hooks.ts
+            ├── interfaces.ts
+            ├── mocks.ts
+            ├── requests.ts
+            ├── schemas.ts
+            └── types.ts
+    ```
+
+    <Tip>
+      Because these files live in your project, you can edit any of them directly. There is no version to "update" — the code is yours.
+    </Tip>
+  </Step>
+
+  <Step title="Start your development server">
+    ```bash
+    npm run dev
+    ```
+
+    You are now ready to add the `Calendar` component to a page. See the [Quickstart](/quickstart) for a complete example.
+  </Step>
+</Steps>
+
+## What gets installed
+
+### npm dependencies
+
+The following packages are added to your `node_modules` when you run the install command:
+
+| Package | Purpose |
+|---|---|
+| `motion` | Smooth animations for drag-and-drop and view transitions |
+| `date-fns` | Date arithmetic and formatting utilities |
+| `re-resizable` | Event resizing in day and week views |
+| `zod` | Schema validation for event forms |
+| `react-hook-form` | Form state management for event creation and editing |
+| `@hookform/resolvers` | Zod adapter for react-hook-form |
+| `class-variance-authority` | Variant-based class utilities |
+| `clsx` | Conditional class name composition |
+| `cmdk` | Command menu primitive used in the filter UI |
+| `framer-motion` | Required alongside `motion` for animation internals |
+| `lucide-react` | Icon set used throughout the calendar UI |
+
+### ShadCN component dependencies
+
+The following ShadCN components are added to `src/components/ui/` if they are not already present:
+
+`alert-dialog`, `avatar`, `badge`, `button`, `calendar`, `command`, `dialog`, `dropdown-menu`, `form`, `input`, `label`, `popover`, `scroll-area`, `select`, `skeleton`, `sonner`, `switch`, `textarea`, `toggle`, `tooltip`, `tabs`
+
+In addition, the registry installs five custom sub-components used internally by Full Calendar:
+
+| Component | Description |
+|---|---|
+| `avatar-group` | Stacked avatar display for the user filter |
+| `day-picker` | Single-day date selector |
+| `date-time-picker` | Combined date and time input used in event forms |
+| `responsive-modal` | Dialog that slides up on mobile and centers on desktop |
+| `button-group` | Segmented button group for the view switcher |
+
+<Warning>
+  The ShadCN CLI may prompt you to confirm overwriting existing component files. Review the diff carefully if you have made local changes to any of the listed ShadCN components.
+</Warning>

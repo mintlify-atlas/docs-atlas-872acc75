@@ -1,0 +1,212 @@
+---
+title: "CalendarProvider: context and state management reference"
+description: "API reference for CalendarProvider — the context wrapper that owns all calendar state and exposes it to child components via the useCalendar hook."
+---
+
+`CalendarProvider` is a React context provider that owns all calendar state: the selected date, active view, filtered events, user selection, and display preferences. Every component in the calendar tree reads and updates state through this context. Render it at the root of your calendar layout and access its values with [`useCalendar()`](#usecalendar).
+
+<Warning>
+  `useCalendar()` throws an error if called outside of a `CalendarProvider`. Always ensure it is an ancestor of any component that uses the hook.
+</Warning>
+
+## Props
+
+<ParamField body="children" type="React.ReactNode" required>
+  The calendar component tree. Typically includes `CalendarHeader` and `CalendarBody`.
+</ParamField>
+
+<ParamField body="events" type="IEvent[]" required>
+  Initial array of calendar events. See [`IEvent`](/api/types#ievent) for the full shape. Events can later be added, updated, or removed via context actions.
+</ParamField>
+
+<ParamField body="users" type="IUser[]" required>
+  Array of users available for event assignment and filtering. See [`IUser`](/api/types#iuser) for the full shape.
+</ParamField>
+
+<ParamField body="view" type="TCalendarView" default="day">
+  Initial calendar view. One of `"day"`, `"week"`, `"month"`, `"year"`, or `"agenda"`. See [`TCalendarView`](/api/types#tcalendarview).
+</ParamField>
+
+<ParamField body="badge" type='"dot" | "colored"' default="colored">
+  Controls how event color indicators are displayed on calendar cells. `"colored"` renders a filled color chip; `"dot"` renders a small dot.
+</ParamField>
+
+## Usage
+
+```tsx
+import { CalendarProvider } from '@/features/calendar/contexts/calendar-context';
+import { CalendarHeader } from '@/features/calendar/header/calendar-header';
+import { CalendarBody } from '@/features/calendar/calendar-body';
+import { DndProvider } from '@/features/calendar/contexts/dnd-context';
+
+export default function CalendarPage({ events, users }) {
+  return (
+    <CalendarProvider events={events} users={users} view="month" badge="colored">
+      <DndProvider>
+        <div className="w-full border rounded-xl">
+          <CalendarHeader />
+          <CalendarBody />
+        </div>
+      </DndProvider>
+    </CalendarProvider>
+  );
+}
+```
+
+## useCalendar()
+
+`useCalendar()` is the primary hook for reading and updating calendar state from any component inside `CalendarProvider`.
+
+```tsx
+import { useCalendar } from '@/features/calendar/contexts/calendar-context';
+
+function MyComponent() {
+  const { selectedDate, setView, addEvent } = useCalendar();
+  // ...
+}
+```
+
+### State
+
+<ResponseField name="selectedDate" type="Date" required>
+  The currently selected date. Drives which day is highlighted and what the date navigator displays.
+</ResponseField>
+
+<ResponseField name="view" type="TCalendarView" required>
+  The active calendar view. One of `"day"`, `"week"`, `"month"`, `"year"`, or `"agenda"`.
+</ResponseField>
+
+<ResponseField name="use24HourFormat" type="boolean" required>
+  Whether time values are displayed in 24-hour format. Toggled via `toggleTimeFormat()`.
+</ResponseField>
+
+<ResponseField name="startOfDayHour" type="number" required>
+  The hour at which the day/week view scrolls to on load. Clamped between `MIN_SCROLL_HOUR` (0) and `MAX_SCROLL_HOUR` (16).
+</ResponseField>
+
+<ResponseField name="agendaModeGroupBy" type='"date" | "color"' required>
+  Controls how events are grouped in agenda view — by date or by event color.
+</ResponseField>
+
+<ResponseField name="badgeVariant" type='"dot" | "colored"' required>
+  The active badge display style. Mirrors the `badge` prop passed to `CalendarProvider`.
+</ResponseField>
+
+<ResponseField name="selectedColors" type="TEventColor[]" required>
+  The set of colors currently selected by the color filter. An empty array means all colors are shown.
+</ResponseField>
+
+<ResponseField name="selectedUserId" type='IUser["id"] | "all"' required>
+  The user currently selected in the user filter. `"all"` means events for every user are shown.
+</ResponseField>
+
+<ResponseField name="users" type="IUser[]" required>
+  The full list of users passed into the provider.
+</ResponseField>
+
+<ResponseField name="events" type="IEvent[]" required>
+  The currently visible events after all active filters (color and user) have been applied.
+</ResponseField>
+
+### Actions
+
+<ResponseField name="setSelectedDate" type="(date: Date | undefined) => void" required>
+  Updates the selected date. Pass `undefined` to deselect.
+</ResponseField>
+
+<ResponseField name="setView" type="(view: TCalendarView) => void" required>
+  Switches the active calendar view.
+</ResponseField>
+
+<ResponseField name="toggleTimeFormat" type="() => void" required>
+  Toggles between 12-hour and 24-hour time display.
+</ResponseField>
+
+<ResponseField name="setStartOfDayHour" type="(newVal: number) => void" required>
+  Sets the hour the day/week view scrolls to on load. Values are clamped to `[0, 16]`.
+</ResponseField>
+
+<ResponseField name="setAgendaModeGroupBy" type='(groupBy: "date" | "color") => void' required>
+  Changes how events are grouped in agenda view.
+</ResponseField>
+
+<ResponseField name="setBadgeVariant" type='(variant: "dot" | "colored") => void' required>
+  Updates the badge display style at runtime.
+</ResponseField>
+
+<ResponseField name="filterEventsBySelectedColors" type="(color: TEventColor) => void" required>
+  Toggles a color in the active color filter. If the color is already selected, it is removed; otherwise it is added.
+</ResponseField>
+
+<ResponseField name="filterEventsBySelectedUser" type='(userId: IUser["id"] | "all") => void' required>
+  Filters events to show only those belonging to the specified user. Pass `"all"` to show all users.
+</ResponseField>
+
+<ResponseField name="addEvent" type="(event: IEvent) => void" required>
+  Adds a new event to the local event list.
+</ResponseField>
+
+<ResponseField name="updateEvent" type="(event: IEvent) => void" required>
+  Replaces an existing event in the local event list. Matches by `event.id`.
+</ResponseField>
+
+<ResponseField name="removeEvent" type="(eventId: number) => void" required>
+  Removes an event from the local event list by its `id`.
+</ResponseField>
+
+<ResponseField name="clearFilter" type="() => void" required>
+  Resets all active filters — both color and user selection — returning the view to show all events.
+</ResponseField>
+
+## Example — managing events
+
+```tsx
+import { useCalendar } from '@/features/calendar/contexts/calendar-context';
+
+function EventActions() {
+  const { addEvent, updateEvent, removeEvent } = useCalendar();
+
+  const handleAdd = () => {
+    addEvent({
+      id: Date.now(),
+      title: 'Team standup',
+      description: 'Daily sync',
+      startDate: new Date().toISOString(),
+      endDate: new Date().toISOString(),
+      color: 'blue',
+      user: { id: 'u1', name: 'Alice', picturePath: null },
+    });
+  };
+
+  return <button onClick={handleAdd}>Add event</button>;
+}
+```
+
+## Example — filtering
+
+```tsx
+import { useCalendar } from '@/features/calendar/contexts/calendar-context';
+
+function ColorFilter() {
+  const { selectedColors, filterEventsBySelectedColors, clearFilter } = useCalendar();
+
+  return (
+    <div>
+      {(['blue', 'green', 'red'] as const).map((color) => (
+        <button
+          key={color}
+          onClick={() => filterEventsBySelectedColors(color)}
+          aria-pressed={selectedColors.includes(color)}
+        >
+          {color}
+        </button>
+      ))}
+      <button onClick={clearFilter}>Clear</button>
+    </div>
+  );
+}
+```
+
+<Tip>
+  The `events` value from `useCalendar()` is already filtered. You do not need to apply `selectedColors` or `selectedUserId` yourself before rendering events.
+</Tip>

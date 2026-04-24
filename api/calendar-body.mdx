@@ -1,0 +1,107 @@
+---
+title: "CalendarBody: view switcher component reference"
+description: "API reference for CalendarBody — the view switcher that renders DayView, WeekView, MonthView, YearView, or AgendaView based on context state."
+---
+
+`CalendarBody` renders the active calendar view. It reads `view` from [`CalendarProvider`](/api/calendar-provider) context and mounts the corresponding view component. It has no props of its own. Place it as a direct child of `CalendarProvider` alongside `CalendarHeader`.
+
+## Usage
+
+```tsx
+import { CalendarProvider } from '@/features/calendar/contexts/calendar-context';
+import { CalendarHeader } from '@/features/calendar/header/calendar-header';
+import { CalendarBody } from '@/features/calendar/calendar-body';
+import { DndProvider } from '@/features/calendar/contexts/dnd-context';
+
+export default function CalendarPage({ events, users }) {
+  return (
+    <CalendarProvider events={events} users={users} view="week">
+      <DndProvider>
+        <div className="w-full border rounded-xl">
+          <CalendarHeader />
+          <CalendarBody />
+        </div>
+      </DndProvider>
+    </CalendarProvider>
+  );
+}
+```
+
+## Props
+
+`CalendarBody` accepts no props. The active view is driven entirely by `context.view`.
+
+## View switching
+
+`CalendarBody` maps each `TCalendarView` value to its corresponding view component:
+
+| `context.view` | Component rendered | Description |
+|---|---|---|
+| `"day"` | `DayView` | Single-day timeline with hourly rows |
+| `"week"` | `WeekView` | Seven-column timeline with hourly rows |
+| `"month"` | `MonthView` | Traditional monthly grid |
+| `"year"` | `YearView` | Twelve mini-month overview |
+| `"agenda"` | `AgendaView` | Chronological list, grouped by date or color |
+
+The active view is changed by calling `setView()` from context — for example, when the user clicks a tab in [`CalendarHeader`](/api/calendar-header).
+
+## View components
+
+### DayView
+
+Displays a single day as a vertical timeline. Each hour occupies `HOUR_HEIGHT_PX` (96 px). The timeline scrolls to `startOfDayHour` on mount. Events are positioned absolutely by their `startDate` and `endDate`.
+
+### WeekView
+
+Displays seven days side by side in a vertical timeline. Uses the same hourly height and scroll-to-hour behaviour as `DayView`. Events are positioned in their respective day column.
+
+### MonthView
+
+Displays a full monthly grid with each day as a cell. Cells from the previous and next month are shown to fill the grid. Events appear as badges inside each cell; the badge style is controlled by `badgeVariant` in context.
+
+### YearView
+
+Displays all twelve months as mini calendars in a responsive grid. Days with events show colored dots or a count badge. Clicking a month name header updates `selectedDate` to the first of that month and can be used to navigate to `MonthView`.
+
+### AgendaView
+
+Displays upcoming events as a scrollable list. The grouping mode (by date or by color) is controlled by `agendaModeGroupBy` in context. The header settings dropdown exposes this option.
+
+## Component tree
+
+```
+CalendarProvider
+└── CalendarBody
+    ├── DayView      (view === "day")
+    ├── WeekView     (view === "week")
+    ├── MonthView    (view === "month")
+    ├── YearView     (view === "year")
+    └── AgendaView   (view === "agenda")
+```
+
+<Note>
+  Only one view component is mounted at a time. Switching views unmounts the previous component and mounts the new one, resetting any view-local state.
+</Note>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Day view" icon="calendar-days" href="/views/day-view">
+    Detailed reference for the day timeline.
+  </Card>
+  <Card title="Week view" icon="calendar-range" href="/views/week-view">
+    Detailed reference for the week timeline.
+  </Card>
+  <Card title="Month view" icon="calendar" href="/views/month-view">
+    Detailed reference for the monthly grid.
+  </Card>
+  <Card title="Year view" icon="calendar-fold" href="/views/year-view">
+    Detailed reference for the year overview.
+  </Card>
+  <Card title="Agenda view" icon="list" href="/views/agenda-view">
+    Detailed reference for the agenda list.
+  </Card>
+  <Card title="CalendarProvider" icon="layers" href="/api/calendar-provider">
+    The context that controls which view is active.
+  </Card>
+</CardGroup>

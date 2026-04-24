@@ -1,0 +1,261 @@
+---
+title: "Full Calendar hooks: useCalendar and utility hooks"
+description: "API reference for all hooks in Full Calendar — useCalendar for context access, plus useDisclosure, useLocalStorage, and useMediaQuery utilities."
+---
+
+Full Calendar ships four hooks. `useCalendar()` is the primary interface for reading and updating calendar state. The three utility hooks — `useDisclosure`, `useLocalStorage`, and `useMediaQuery` — are used internally and can be imported for use in your own components.
+
+## useCalendar
+
+The primary hook for accessing calendar state and actions. Must be called inside a component that is a descendant of [`CalendarProvider`](/api/calendar-provider).
+
+### Signature
+
+```typescript
+function useCalendar(): ICalendarContext
+```
+
+### Usage
+
+```tsx
+import { useCalendar } from '@/features/calendar/contexts/calendar-context';
+
+function MyComponent() {
+  const {
+    selectedDate,
+    view,
+    events,
+    setView,
+    addEvent,
+  } = useCalendar();
+
+  return (
+    <div>
+      <p>Active view: {view}</p>
+      <p>Events today: {events.length}</p>
+      <button onClick={() => setView('month')}>Month view</button>
+    </div>
+  );
+}
+```
+
+<Warning>
+  Calling `useCalendar()` outside of `CalendarProvider` throws a runtime error. Ensure `CalendarProvider` wraps any component that uses this hook.
+</Warning>
+
+### Return value
+
+The full return type is `ICalendarContext`. See the [CalendarProvider context reference](/api/calendar-provider#icalendarcontext) for complete documentation of every property and action.
+
+**State properties**
+
+| Property | Type | Description |
+|---|---|---|
+| `selectedDate` | `Date` | The currently selected date |
+| `view` | `TCalendarView` | The active calendar view |
+| `use24HourFormat` | `boolean` | Whether 24-hour time is active |
+| `startOfDayHour` | `number` | Hour the timeline scrolls to on load (0–16) |
+| `agendaModeGroupBy` | `"date" \| "color"` | Agenda grouping mode |
+| `badgeVariant` | `"dot" \| "colored"` | Event badge display style |
+| `selectedColors` | `TEventColor[]` | Active color filter selection |
+| `selectedUserId` | `IUser["id"] \| "all"` | Active user filter |
+| `users` | `IUser[]` | All available users |
+| `events` | `IEvent[]` | Filtered events for the current view |
+
+**Action methods**
+
+| Method | Signature | Description |
+|---|---|---|
+| `setSelectedDate` | `(date: Date \| undefined) => void` | Update the selected date |
+| `setView` | `(view: TCalendarView) => void` | Switch the active view |
+| `toggleTimeFormat` | `() => void` | Toggle 12/24-hour time |
+| `setStartOfDayHour` | `(newVal: number) => void` | Set the timeline scroll-to hour |
+| `setAgendaModeGroupBy` | `(groupBy: "date" \| "color") => void` | Change agenda grouping |
+| `setBadgeVariant` | `(variant: "dot" \| "colored") => void` | Change badge style |
+| `filterEventsBySelectedColors` | `(color: TEventColor) => void` | Toggle a color filter |
+| `filterEventsBySelectedUser` | `(userId: IUser["id"] \| "all") => void` | Set the user filter |
+| `addEvent` | `(event: IEvent) => void` | Add an event to the list |
+| `updateEvent` | `(event: IEvent) => void` | Replace an event by id |
+| `removeEvent` | `(eventId: number) => void` | Remove an event by id |
+| `clearFilter` | `() => void` | Reset all active filters |
+
+---
+
+## useDisclosure
+
+A utility hook for managing the open/closed state of modals, dialogs, and other toggleable UI elements.
+
+### Signature
+
+```typescript
+function useDisclosure(options?: { defaultIsOpen?: boolean }): {
+  isOpen: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onToggle: () => void;
+}
+```
+
+### Parameters
+
+<ParamField body="options.defaultIsOpen" type="boolean" default="false">
+  When `true`, the disclosure starts in the open state.
+</ParamField>
+
+### Return value
+
+<ResponseField name="isOpen" type="boolean" required>
+  `true` when the element is open.
+</ResponseField>
+
+<ResponseField name="onOpen" type="() => void" required>
+  Sets `isOpen` to `true`.
+</ResponseField>
+
+<ResponseField name="onClose" type="() => void" required>
+  Sets `isOpen` to `false`.
+</ResponseField>
+
+<ResponseField name="onToggle" type="() => void" required>
+  Flips `isOpen` between `true` and `false`.
+</ResponseField>
+
+### Usage
+
+```tsx
+import { useDisclosure } from '@/features/calendar/hooks';
+
+function EventDialog() {
+  const { isOpen, onOpen, onClose } = useDisclosure();
+
+  return (
+    <>
+      <button onClick={onOpen}>New event</button>
+      {isOpen && (
+        <dialog open onClose={onClose}>
+          <p>Event form goes here</p>
+          <button onClick={onClose}>Close</button>
+        </dialog>
+      )}
+    </>
+  );
+}
+```
+
+---
+
+## useLocalStorage
+
+A typed wrapper around `localStorage` that handles JSON serialisation and is safe to call during server-side rendering.
+
+### Signature
+
+```typescript
+function useLocalStorage<T>(
+  key: string,
+  initialValue: T
+): [T, (value: T | ((prev: T) => T)) => void]
+```
+
+### Parameters
+
+<ParamField body="key" type="string" required>
+  The `localStorage` key to read from and write to.
+</ParamField>
+
+<ParamField body="initialValue" type="T" required>
+  The value returned when no entry exists in `localStorage`, or when the hook runs on the server.
+</ParamField>
+
+### Return value
+
+Returns a tuple matching the shape of `useState`:
+
+| Index | Type | Description |
+|---|---|---|
+| `0` | `T` | The current stored value |
+| `1` | `(value: T \| ((prev: T) => T)) => void` | Setter — accepts a value or an updater function |
+
+### Usage
+
+```tsx
+import { useLocalStorage } from '@/features/calendar/hooks';
+
+function TimeFormatToggle() {
+  const [use24Hour, setUse24Hour] = useLocalStorage<boolean>('use24HourFormat', false);
+
+  return (
+    <button onClick={() => setUse24Hour((prev) => !prev)}>
+      {use24Hour ? '24h' : '12h'}
+    </button>
+  );
+}
+```
+
+<Note>
+  During SSR, `localStorage` is not available. `useLocalStorage` returns `initialValue` on the server and hydrates with the stored value on the client, avoiding hydration mismatches.
+</Note>
+
+---
+
+## useMediaQuery
+
+Evaluates a CSS media query string and returns whether it currently matches. Re-evaluates reactively as the viewport changes.
+
+### Signature
+
+```typescript
+function useMediaQuery(query: string): boolean
+```
+
+### Parameters
+
+<ParamField body="query" type="string" required>
+  A valid CSS media query string, e.g. `"(max-width: 768px)"` or `"(prefers-color-scheme: dark)"`.
+</ParamField>
+
+### Return value
+
+`true` when the media query matches the current environment, `false` otherwise. Returns `false` on the server.
+
+### Usage
+
+```tsx
+import { useMediaQuery } from '@/features/calendar/hooks';
+
+function ResponsiveCalendar() {
+  const isMobile = useMediaQuery('(max-width: 768px)');
+  const { setView } = useCalendar();
+
+  useEffect(() => {
+    if (isMobile) {
+      setView('day');
+    }
+  }, [isMobile, setView]);
+
+  return <CalendarBody />;
+}
+```
+
+<Tip>
+  `useMediaQuery` is used internally to adapt the calendar layout for smaller screens. You can use the same hook to build responsive controls outside the calendar.
+</Tip>
+
+---
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="CalendarProvider" icon="layers" href="/api/calendar-provider">
+    Full ICalendarContext reference with detailed descriptions of every property.
+  </Card>
+  <Card title="Types" icon="braces" href="/api/types">
+    Type definitions for TCalendarView, IEvent, IUser, and TEventColor.
+  </Card>
+  <Card title="Event management" icon="calendar-plus" href="/features/event-management">
+    How addEvent, updateEvent, and removeEvent are used in practice.
+  </Card>
+  <Card title="Settings" icon="gear" href="/features/settings">
+    How useLocalStorage persists user preferences across sessions.
+  </Card>
+</CardGroup>

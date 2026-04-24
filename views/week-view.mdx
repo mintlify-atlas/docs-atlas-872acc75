@@ -1,0 +1,110 @@
+---
+title: "Week view: see 7 days at a glance"
+description: "The week view places seven day columns on the same 24-hour time grid, making it easy to spot availability, compare schedules, and plan across an entire week."
+---
+
+The week view renders seven side-by-side columns — one per day — sharing the same 24-hour time grid used by the [day view](/views/day-view). Each column is `96px` per hour tall and supports the same droppable 30-minute slots, so you can click any slot to create an event or drag existing events between days. Multi-day events that span two or more days appear in a dedicated row above the grid.
+
+<Note>
+On small screens (below the `sm` breakpoint) the week view displays a notice recommending you switch to the day view. The full seven-column grid is only recommended on desktop-width viewports.
+</Note>
+
+## Switching to week view
+
+Click the **Week** tab in the calendar header, or switch programmatically:
+
+```tsx
+import { useCalendar } from "@/features/calendar/contexts/calendar-context";
+
+function SwitchToWeekButton() {
+  const { setView } = useCalendar();
+
+  return (
+    <button onClick={() => setView("week")}>
+      Show week view
+    </button>
+  );
+}
+```
+
+## Week boundaries
+
+The week grid is built with `startOfWeek(selectedDate)` from `date-fns`, which defaults to **Sunday** as the first day of the week. The `getWeekDates` helper overrides this with `weekStartsOn: 1` (Monday) when computing the multi-day event row:
+
+```typescript
+// helpers.ts
+export const getWeekDates = (date: Date): Date[] => {
+  const startDate = startOfWeek(date, { weekStartsOn: 1 });
+  return Array.from({ length: 7 }, (_, i) => addDays(startDate, i));
+};
+```
+
+<Note>
+The main week column grid uses `startOfWeek` without an explicit `weekStartsOn` option (defaults to Sunday), while the multi-day events row uses Monday as the start. If your locale expects a consistent Monday-start week throughout, this is worth noting.
+</Note>
+
+## Layout
+
+<CardGroup cols={2}>
+  <Card title="Multi-day events row" icon="arrows-left-right">
+    Events whose `startDate` and `endDate` fall on different calendar days appear in a pinned row above the scrollable grid. Each event spans the columns it occupies within the visible week.
+  </Card>
+  <Card title="Per-day columns" icon="table-columns">
+    Single-day events render as positioned blocks within their day's column. Overlapping events are grouped by `groupEvents` and placed side by side so no event is hidden.
+  </Card>
+</CardGroup>
+
+## Time grid and scroll
+
+The week view shares the same `HOUR_HEIGHT_PX = 96` constant and `useScrollPosition` hook as the day view. The initial scroll position is `startOfDayHour × 96` pixels, configurable via:
+
+```tsx
+const { setStartOfDayHour } = useCalendar();
+setStartOfDayHour(8); // scroll to 8 AM on mount
+```
+
+See [day view — initial scroll position](/views/day-view#initial-scroll-position-startofDayhour) for the valid range (0–16).
+
+## 12 vs 24-hour time
+
+Hour labels across all seven columns respect the `use24HourFormat` flag, rendering as `"14:00"` or `"2 PM"`:
+
+```tsx
+const { use24HourFormat, toggleTimeFormat } = useCalendar();
+```
+
+## Event placement and collision handling
+
+Events for each day are independently sorted and grouped with `groupEvents`:
+
+```typescript
+// helpers.ts — places non-overlapping events in the same column
+export function groupEvents(dayEvents: IEvent[]): IEvent[][] {
+  const sortedEvents = dayEvents.sort(
+    (a, b) => parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime()
+  );
+  // ...bins events so overlapping ones become adjacent columns
+}
+```
+
+The resulting groups feed into `RenderGroupedEvents`, which calculates `top`, `width`, and `left` for each block.
+
+## Multi-day event handling
+
+Multi-day events (where `startDate !== endDate`) are separated from single-day events before rendering. They appear in the `WeekViewMultiDayEventsRow` above the grid. Each event is given a `point` property (`"start"`, `"end"`, or `"none"`) so the row component can visually indicate where the event begins and ends relative to the visible week:
+
+```typescript
+// The getEventsForDay helper attaches the point property
+type EventPoint = "start" | "end" | "none" | undefined;
+```
+
+## Drag-and-drop across days
+
+Every 30-minute slot in every column is a `DroppableArea`. Dropping an event onto a different day's slot updates both the date and time while preserving the event's original duration. See [drag-and-drop](/features/drag-and-drop) for details.
+
+## Related
+
+- [Day view](/views/day-view) — single-day hourly view with a sidebar
+- [Month view](/views/month-view) — full-month grid overview
+- [Drag-and-drop](/features/drag-and-drop) — move events across days and times
+- [Configuration](/customization/configuration) — configure default view and time format

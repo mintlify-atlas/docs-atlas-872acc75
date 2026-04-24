@@ -1,0 +1,106 @@
+{
+  "projectType": "frontend",
+  "projectName": "Full Calendar",
+  "projectDescription": "A feature-rich, customizable React calendar component built with ShadCN UI, offering multiple views, drag-and-drop event management, and a modern design.",
+  "theme": "willow",
+  "primaryColor": "#3B82F6",
+  "lightColor": "#EFF6FF",
+  "darkColor": "#1E3A5F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Calendar Views",
+            "pages": [
+              "views/day-view",
+              "views/week-view",
+              "views/month-view",
+              "views/year-view",
+              "views/agenda-view"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/event-management",
+              "features/drag-and-drop",
+              "features/filtering",
+              "features/settings"
+            ]
+          },
+          {
+            "group": "Customization",
+            "pages": [
+              "customization/theming",
+              "customization/configuration"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Components",
+            "pages": [
+              "api/calendar",
+              "api/calendar-provider",
+              "api/calendar-header",
+              "api/calendar-body"
+            ]
+          },
+          {
+            "group": "Types & Interfaces",
+            "pages": [
+              "api/types",
+              "api/hooks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multiple calendar views: Day, Week, Month, Year, and Agenda",
+    "Drag-and-drop event movement between time slots and dates",
+    "Event resizing in day and week views with smooth animations",
+    "Multi-user support with per-user event filtering",
+    "Color-coded events with six color options",
+    "Dark mode support via next-themes",
+    "12/24-hour time format toggle",
+    "Configurable start-of-day hour",
+    "Persistent user preferences via localStorage",
+    "ShadCN UI registry installable component",
+    "Responsive design for all screen sizes",
+    "Zod-validated event creation and editing forms"
+  ],
+  "publicApiSurface": [
+    "Calendar (async server component — main entry point)",
+    "CalendarProvider (context provider — wraps calendar state)",
+    "DndProvider (drag-and-drop context provider)",
+    "useCalendar() (hook — access calendar state and actions)",
+    "IEvent (interface — event data shape)",
+    "IUser (interface — user data shape)",
+    "TCalendarView ('day' | 'week' | 'month' | 'year' | 'agenda')",
+    "TEventColor ('blue' | 'green' | 'red' | 'yellow' | 'purple' | 'orange')",
+    "addEvent(event: IEvent) — add a new event",
+    "updateEvent(event: IEvent) — update an existing event",
+    "removeEvent(eventId: number) — delete an event",
+    "filterEventsBySelectedColors(color: TEventColor) — toggle color filter",
+    "filterEventsBySelectedUser(userId: string | 'all') — filter by user",
+    "clearFilter() — reset all filters",
+    "toggleTimeFormat() — switch 12/24-hour format",
+    "setStartOfDayHour(hour: number) — configure day start hour",
+    "eventSchema (Zod schema for event form validation)"
+  ]
+}

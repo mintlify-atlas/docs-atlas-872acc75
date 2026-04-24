@@ -1,80 +1,115 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with Full Calendar"
+description: "Learn how to install Full Calendar and render a working calendar with events in your Next.js project in under five minutes."
 ---
 
-## Get started in three steps
+Full Calendar is a ShadCN block — the ShadCN CLI copies all source files into your project so you own and can customize the code. This guide walks you from a fresh Next.js app to a fully working calendar with events in four steps.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Install the block">
+    Run this command in the root of your Next.js project:
 
-### Step 1: Set up your local environment
+    ```bash
+    npx shadcn@latest add "https://calendar.jeraidi.dev/r/full-calendar.json"
+    ```
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    The CLI installs all required npm dependencies (motion, date-fns, zod, react-hook-form, and more) and copies the calendar source files into `src/features/calendar/`.
 
-### Step 2: Deploy your changes
+    <Info>
+      If you haven't initialized ShadCN UI yet, run `npx shadcn@latest init` first.
+    </Info>
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+  <Step title="Add the Calendar to a page">
+    Import the `Calendar` component and wrap it in `Suspense` for the loading state:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```tsx src/app/calendar/page.tsx
+    import { Suspense } from "react";
+    import { Calendar } from "@/features/calendar/calendar";
+    import { CalendarSkeleton } from "@/features/calendar/skeletons/calendar-skeleton";
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    export default function CalendarPage() {
+      return (
+        <Suspense fallback={<CalendarSkeleton />}>
+          <Calendar />
+        </Suspense>
+      );
+    }
+    ```
 
-### Step 3: Go live
+    The `Calendar` component is an async React Server Component that fetches events and users, then renders the full calendar UI.
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Connect your data">
+    Open `src/features/calendar/requests.ts` and replace the mock functions with your real data source:
+
+    ```typescript src/features/calendar/requests.ts
+    import type { IEvent, IUser } from "@/features/calendar/interfaces";
+
+    export async function getEvents(): Promise<IEvent[]> {
+      // Replace with your API call:
+      const res = await fetch("/api/events");
+      return res.json();
+    }
+
+    export async function getUsers(): Promise<IUser[]> {
+      // Replace with your API call:
+      const res = await fetch("/api/users");
+      return res.json();
+    }
+    ```
+
+    Each event must follow the `IEvent` shape:
+
+    ```typescript
+    interface IEvent {
+      id: number;
+      startDate: string; // ISO 8601, e.g. "2025-06-15T09:00:00.000Z"
+      endDate: string;   // ISO 8601
+      title: string;
+      color: "blue" | "green" | "red" | "yellow" | "purple" | "orange";
+      description: string;
+      user: { id: string; name: string; picturePath: string | null };
+    }
+    ```
+  </Step>
+
+  <Step title="Start the dev server">
+    ```bash
+    npm run dev
+    ```
+
+    Open [http://localhost:3000/calendar](http://localhost:3000/calendar) in your browser. The calendar renders with your events in month view by default.
+  </Step>
+</Steps>
+
+## What you get out of the box
+
+After setup, the calendar comes with the following features ready to use — no additional configuration required:
+
+- **Five views**: day, week, month, year, and agenda — switchable from the header
+- **Event dialogs**: click any time slot to create an event, click an event to view or edit it
+- **Drag and drop**: move events in day and week views
+- **Filtering**: filter events by color or by user from the header
+- **Settings**: dark mode, 12/24-hour format, and badge style — persisted to `localStorage`
+
+<Tip>
+  User preferences (view, time format, badge style) are automatically saved to `localStorage` under the key `calendar-settings`. They persist across page reloads without any extra work on your part.
+</Tip>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Calendar views" icon="calendar" href="/views/day-view">
+    Learn what each view offers and how to switch between them
+  </Card>
+  <Card title="Event management" icon="calendar-plus" href="/features/event-management">
+    Understand the event lifecycle: create, edit, and delete
+  </Card>
+  <Card title="Customization" icon="palette" href="/customization/configuration">
+    Configure initial view, badge style, and connect real data
+  </Card>
+  <Card title="API reference" icon="code" href="/api/calendar-provider">
+    Full reference for CalendarProvider props and context
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

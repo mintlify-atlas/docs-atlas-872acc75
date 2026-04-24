@@ -1,97 +1,80 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Full Calendar: React Calendar Component for Scheduling"
+description: "A feature-rich, customizable calendar component built with React, TypeScript, and ShadCN UI. Install it into any Next.js project with a single command."
 ---
 
-## Setting up
+Full Calendar is a drop-in React calendar component that gives you day, week, month, year, and agenda views out of the box. Built on ShadCN UI and Radix UI primitives, it supports drag-and-drop event management, multi-user filtering, dark mode, and is installable directly from the ShadCN registry into your Next.js project.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Add the calendar to your project in one command via the ShadCN registry
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    From install to a working calendar in under five minutes
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Calendar Views" icon="calendar" href="/views/day-view">
+    Explore Day, Week, Month, Year, and Agenda view options
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/calendar">
+    Props, context, types, and hooks for full customization
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you get
 
-Everything you need to create world-class documentation.
+Full Calendar ships as a complete block installable via the ShadCN CLI. Once added to your project, you own the code — customize every part of it to fit your design system.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={3}>
+  <Card title="5 calendar views" icon="table-columns">
+    Day, Week, Month, Year, and Agenda — switch between them at runtime
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Drag & drop" icon="arrows-up-down-left-right">
+    Move events between slots and dates with smooth animations
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Event resizing" icon="up-right-and-down-left-from-center">
+    Resize events directly in day and week views
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Multi-user support" icon="users">
+    Filter events by user with an avatar-based user selector
   </Card>
-</Columns>
+  <Card title="Color coding" icon="palette">
+    Assign one of six colors to any event for at-a-glance organization
+  </Card>
+  <Card title="Dark mode" icon="moon">
+    Full light and dark theme support via next-themes
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Get started in minutes
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Install via ShadCN CLI">
+    Run the following command to add the full calendar block to your project:
+    ```bash
+    npx shadcn@latest add "https://calendar.jeraidi.dev/r/full-calendar.json"
+    ```
+  </Step>
+  <Step title="Add the Calendar to a page">
+    Import and render the `Calendar` component inside a `Suspense` boundary:
+    ```tsx
+    import { Suspense } from "react";
+    import { Calendar } from "@/features/calendar/calendar";
+    import { CalendarSkeleton } from "@/features/calendar/skeletons/calendar-skeleton";
+
+    export default function CalendarPage() {
+      return (
+        <Suspense fallback={<CalendarSkeleton />}>
+          <Calendar />
+        </Suspense>
+      );
+    }
+    ```
+  </Step>
+  <Step title="Open the app">
+    Start your dev server and navigate to your calendar page. The calendar loads with sample events and users, ready to customize.
+  </Step>
+</Steps>
+
+<Tip>
+  Full Calendar is a ShadCN **block**, not an npm package. The ShadCN CLI copies the source files directly into your project so you have full control over the code.
+</Tip>

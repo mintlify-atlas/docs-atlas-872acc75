@@ -1,0 +1,97 @@
+---
+title: "Agenda view: list events for the current month"
+description: "The agenda view presents all events for the selected month as a searchable, grouped list — organized either by date or by event color — for quick scanning and filtering."
+---
+
+The agenda view replaces the visual grid with a searchable list of every event in the selected month. Events are fetched with `getEventsForMonth` and rendered inside a `Command` component, giving you a keyboard-navigable list with a built-in search field. Groups can be organized either by date or by event color, controlled by the `agendaModeGroupBy` context property.
+
+## Switching to agenda view
+
+Click the **Agenda** tab in the calendar header, or switch programmatically:
+
+```tsx
+import { useCalendar } from "@/features/calendar/contexts/calendar-context";
+
+function SwitchToAgendaButton() {
+  const { setView } = useCalendar();
+
+  return (
+    <button onClick={() => setView("agenda")}>
+      Show agenda view
+    </button>
+  );
+}
+```
+
+## Group-by options
+
+The `agendaModeGroupBy` property controls how events are grouped within the list:
+
+| Value | Behavior |
+|---|---|
+| `"date"` (default) | Events are grouped under the full date they start on, e.g. "Monday, April 14, 2025". Each row shows start–end times. |
+| `"color"` | Events are grouped under their color label, e.g. "Blue", "Red". Each row shows the date and start time instead. |
+
+Groups are sorted chronologically when grouping by date. When grouping by color the sort is alphabetical by color key.
+
+### Changing the group-by setting
+
+Users can change the grouping from the settings panel. To change it programmatically:
+
+```tsx
+const { agendaModeGroupBy, setAgendaModeGroupBy } = useCalendar();
+
+// Toggle between date and color grouping
+setAgendaModeGroupBy(agendaModeGroupBy === "date" ? "color" : "date");
+```
+
+The value is persisted to `localStorage` via `CalendarSettings`.
+
+```typescript
+// context types
+agendaModeGroupBy: "date" | "color";
+setAgendaModeGroupBy: (groupBy: "date" | "color") => void;
+```
+
+## Search
+
+A `CommandInput` at the top of the list filters events in real time as you type. No additional configuration is required — search is built into the `Command` component from ShadCN UI.
+
+## Event rows
+
+Each event row is an interactive `CommandItem` that opens the event details dialog on click. Row appearance depends on `badgeVariant`:
+
+<CardGroup cols={2}>
+  <Card title="colored variant" icon="palette">
+    Each row has a background tinted to the event's color. An avatar with the event's initials replaces the dot indicator.
+  </Card>
+  <Card title="dot variant" icon="circle">
+    Rows have a neutral background. A small colored dot appears to the left of the event title.
+  </Card>
+</CardGroup>
+
+```tsx
+// The agendaModeGroupBy and badgeVariant values both come from useCalendar()
+const { agendaModeGroupBy, badgeVariant, use24HourFormat } = useCalendar();
+```
+
+## Month scope and navigation
+
+The agenda view covers the same month period as the [month view](/views/month-view). The previous/next arrows in the header advance by one month using `addMonths` / `subMonths`, identical to the month view's navigation behavior.
+
+```typescript
+// helpers.ts — agenda uses the same navigation step as month view
+agenda: direction === "next" ? addMonths : subMonths,
+```
+
+<Tip>
+The agenda view is useful when you need to review or search events for a specific month without the visual overhead of a grid. Pair it with color filtering to quickly audit events by category.
+</Tip>
+
+## Related
+
+- [Month view](/views/month-view) — visual grid for the same month period
+- [Filtering](/features/filtering) — filter events by color or user
+- [Settings](/features/settings) — change groupBy and badge variant from the UI
+- [Configuration](/customization/configuration) — set `agendaModeGroupBy` as a provider default
+- [API: types](/api/types) — `TCalendarView`, `TEventColor`, and other type definitions

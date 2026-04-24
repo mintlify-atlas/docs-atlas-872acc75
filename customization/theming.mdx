@@ -1,0 +1,130 @@
+---
+title: "Theming Full Calendar with Tailwind and ShadCN"
+description: "Full Calendar uses Tailwind CSS 4 and ShadCN UI conventions for all colors and spacing. Dark mode is managed by next-themes and toggled from the built-in Settings menu."
+---
+
+Full Calendar is a ShadCN block, which means the source files are copied directly into your project at install time. All visual styles come from Tailwind utility classes and ShadCN CSS variables — there is no external stylesheet to override. Changing the look of the calendar means editing the copied source files, so you have full control without fighting a theming API.
+
+## Dark mode
+
+Dark mode is powered by [`next-themes`](https://github.com/pacocoursey/next-themes). Wrap your application in `ThemeProvider` once, typically in your root layout, and every component that uses Tailwind's `dark:` variant — including all calendar views — will respond automatically.
+
+```tsx
+import { ThemeProvider } from "next-themes";
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          {children}
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+<Note>
+  `attribute="class"` tells `next-themes` to add a `dark` class to the `<html>` element, which is what Tailwind's `dark:` variant looks for. Without this, dark mode styles will not apply.
+</Note>
+
+The calendar's **Settings** menu includes a dark mode toggle. The toggle calls `setTheme("dark")` or `setTheme("light")` from `useTheme()`, so it works the same way as any other `next-themes` toggle in your app. See [Settings](/features/settings) for the full list of configurable options.
+
+## Event color coding
+
+Every event has a `color` field typed as `TEventColor`. The calendar maps each value to a set of Tailwind classes via `getColorClass` and `getBgColor`, which are used internally throughout all views.
+
+```typescript
+type TEventColor = "blue" | "green" | "red" | "yellow" | "purple" | "orange";
+```
+
+### Border, background, and text classes
+
+`getColorClass` returns a combined class string used for event badges and cards. Each color has both light and dark mode variants baked in:
+
+| Color    | Light mode classes                             | Dark mode classes                               |
+| -------- | ---------------------------------------------- | ----------------------------------------------- |
+| `blue`   | `border-blue-200 bg-blue-50 text-blue-700`     | `dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300`   |
+| `green`  | `border-green-200 bg-green-50 text-green-700`  | `dark:border-green-800 dark:bg-green-950 dark:text-green-300` |
+| `red`    | `border-red-200 bg-red-50 text-red-700`        | `dark:border-red-800 dark:bg-red-950 dark:text-red-300`      |
+| `yellow` | `border-yellow-200 bg-yellow-50 text-yellow-700` | `dark:border-yellow-800 dark:bg-yellow-950 dark:text-yellow-300` |
+| `purple` | `border-purple-200 bg-purple-50 text-purple-700` | `dark:border-purple-800 dark:bg-purple-950 dark:text-purple-300` |
+| `orange` | `border-orange-200 bg-orange-50 text-orange-700` | `dark:border-orange-800 dark:bg-orange-950 dark:text-orange-300` |
+
+### Solid background classes
+
+`getBgColor` returns a solid background used for color dot indicators and filter chips:
+
+| Color    | Classes                           |
+| -------- | --------------------------------- |
+| `blue`   | `bg-blue-400 dark:bg-blue-600`    |
+| `green`  | `bg-green-400 dark:bg-green-600`  |
+| `red`    | `bg-red-400 dark:bg-red-600`      |
+| `yellow` | `bg-yellow-400 dark:bg-yellow-600` |
+| `purple` | `bg-purple-400 dark:bg-purple-600` |
+| `orange` | `bg-orange-400 dark:bg-orange-600` |
+
+To add a new color, add it to the `TEventColor` union in `types.ts` and extend both functions with the corresponding Tailwind classes.
+
+## Badge variants
+
+The `badge` prop on `CalendarProvider` controls how events appear in month view. There are two options:
+
+<Columns cols={2}>
+  <Card title="colored" icon="rectangle-wide">
+    Events render as a colored pill badge with the event title. This is the default and works well when event titles are short.
+  </Card>
+  <Card title="dot" icon="circle-dot">
+    Events render as a small colored dot. Use this when you have many events per day or prefer a compact month view.
+  </Card>
+</Columns>
+
+```tsx
+// Colored pill (default)
+<CalendarProvider events={events} users={users} badge="colored">
+  ...
+</CalendarProvider>
+
+// Compact dot
+<CalendarProvider events={events} users={users} badge="dot">
+  ...
+</CalendarProvider>
+```
+
+Users can also toggle between the two variants at runtime from the **Settings** dropdown, and their preference is persisted to `localStorage`. See [Settings](/features/settings) for details.
+
+## Customising the source
+
+Because Full Calendar is installed as a ShadCN block, all component files live in your codebase under `src/features/calendar/` (or whichever path you chose at install time). You own the source.
+
+<Tip>
+  To change colors, spacing, typography, or layout, edit the copied component files directly. There is no theme configuration file to update — the Tailwind classes in the source are the theme.
+</Tip>
+
+Common customisation starting points:
+
+- **Event card appearance** — edit `getColorClass` and `getBgColor` in the utils file to swap, extend, or remap colors.
+- **Grid row height** — `HOUR_HEIGHT_PX = 96` controls how many pixels represent one hour in day and week views. Change this constant to make the grid taller or shorter.
+- **ShadCN tokens** — calendar dialogs and dropdowns use ShadCN's CSS variable tokens (`--background`, `--foreground`, `--border`, etc.), so updating your `globals.css` token values will flow through automatically.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="sliders" href="/customization/configuration">
+    CalendarProvider props, data shapes, and default settings.
+  </Card>
+  <Card title="Settings" icon="gear" href="/features/settings">
+    Runtime settings toggled by the user, including badge variant and dark mode.
+  </Card>
+  <Card title="Event management" icon="calendar-plus" href="/features/event-management">
+    The IEvent interface and how colors map to event data.
+  </Card>
+  <Card title="Types reference" icon="file-code" href="/api/types">
+    Full TypeScript type definitions including TEventColor and TCalendarView.
+  </Card>
+</CardGroup>

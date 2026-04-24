@@ -1,0 +1,111 @@
+---
+title: "Day view: hourly schedule for a single date"
+description: "The day view renders a full 24-hour timeline for one selected date, making it ideal for detailed scheduling, appointment management, and time-blocking."
+---
+
+The day view renders a scrollable 24-hour column for the currently selected date. Each hour occupies `96px` of vertical space (`HOUR_HEIGHT_PX = 96`), giving event blocks a precise pixel position derived from their start and end times. A live time indicator (`CalendarTimeline`) marks the current moment on the grid. A mini date picker and a "happening now" sidebar appear on wider screens, showing events that overlap the current time.
+
+## Switching to day view
+
+Users can click the **Day** tab in the calendar header to switch views. You can also switch programmatically using `setView` from the `useCalendar` hook:
+
+```tsx
+import { useCalendar } from "@/features/calendar/contexts/calendar-context";
+
+function SwitchToDayButton() {
+  const { setView } = useCalendar();
+
+  return (
+    <button onClick={() => setView("day")}>
+      Show day view
+    </button>
+  );
+}
+```
+
+`setView` accepts any `TCalendarView` value and persists the selection to `localStorage` so the view survives page reloads.
+
+```typescript
+type TCalendarView = "day" | "week" | "month" | "year" | "agenda";
+```
+
+## Layout
+
+<CardGroup cols={2}>
+  <Card title="Time grid" icon="clock">
+    A left-hand column lists hour labels. Each row is `96px` tall and split into two 30-minute droppable zones. Clicking an empty zone opens the add-event dialog pre-filled with that time slot.
+  </Card>
+  <Card title="Sidebar" icon="calendar">
+    On `md` screens and wider a right-hand panel shows a mini month picker and a live list of events overlapping the current time, updated in real time.
+  </Card>
+</CardGroup>
+
+## 12 vs 24-hour time display
+
+The `use24HourFormat` context flag controls how hour labels and event times are rendered. Toggle it through the settings panel or call `toggleTimeFormat()` programmatically:
+
+```tsx
+const { use24HourFormat, toggleTimeFormat } = useCalendar();
+
+// Labels render as "14:00" when true, "2 PM" when false
+```
+
+The format is applied both to the hour-column labels and to the start/end times shown on each event block and in the sidebar.
+
+## Initial scroll position (`startOfDayHour`)
+
+When the day view mounts, it scrolls to a configurable hour so the most relevant part of the day is visible without manual scrolling. The scroll offset is `startOfDayHour × HOUR_HEIGHT_PX` pixels.
+
+```typescript
+// Valid range: 0–16 (enforced by MIN_SCROLL_HOUR / MAX_SCROLL_HOUR)
+const MIN_SCROLL_HOUR = 0;
+const MAX_SCROLL_HOUR = 16; // keeps the rest of the day visible
+```
+
+Change it programmatically:
+
+```tsx
+const { setStartOfDayHour } = useCalendar();
+
+// Scroll to 9 AM on mount
+setStartOfDayHour(9);
+```
+
+<Note>
+Values outside the 0–16 range are silently ignored. The upper bound of 16 ensures at least 8 hours remain visible below the scroll position in a fixed-height calendar.
+</Note>
+
+## Event blocks
+
+Single-day events are laid out using `groupEvents`, which sorts events by start time and bins overlapping events into columns so they render side by side without overlap. Each block's `top`, `width`, and `left` are derived from the event's duration relative to the 1440-minute day:
+
+```typescript
+// From helpers.ts
+export function getEventBlockStyle(
+  event: IEvent,
+  day: Date,
+  groupIndex: number,
+  groupSize: number,
+) {
+  const startMinutes = differenceInMinutes(eventStart, dayStart);
+  const top = (startMinutes / 1440) * 100;
+  const width = 100 / groupSize;
+  const left = groupIndex * width;
+  return { top: `${top}%`, width: `${width}%`, left: `${left}%` };
+}
+```
+
+## Multi-day events
+
+Events that span more than one calendar day appear in a dedicated row above the time grid rather than on the timed grid. This keeps the hourly column uncluttered.
+
+## Drag-and-drop and resizing
+
+The day view wraps each 30-minute slot in a `DroppableArea`. Dragging an event block onto a new slot updates the event's start and end times while preserving its duration. See [drag-and-drop](/features/drag-and-drop) for the full interaction model.
+
+## Related
+
+- [Week view](/views/week-view) — see all seven days side by side on the same time grid
+- [Event management](/features/event-management) — create, edit, and delete events
+- [Drag-and-drop](/features/drag-and-drop) — move and resize events
+- [Configuration](/customization/configuration) — set `startOfDayHour` and `use24HourFormat` as defaults

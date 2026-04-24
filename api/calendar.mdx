@@ -1,0 +1,106 @@
+---
+title: "Calendar server component: async entry point reference"
+description: "The Calendar component is an async React Server Component that fetches events and users from requests.ts, then renders the full calendar UI. Must be wrapped in Suspense."
+---
+
+The `Calendar` component is an async React Server Component that owns data fetching. It calls `getEvents()` and `getUsers()` from `requests.ts`, then passes the results into `CalendarProvider` before rendering the header and body. Because it is async, you must wrap it in `<Suspense>` at the call site.
+
+<Note>
+  `Calendar` has no props of its own. To change the initial view or badge style, modify the default values passed to `CalendarProvider` inside `calendar.tsx`, or compose your own layout using the lower-level primitives directly.
+</Note>
+
+## Usage
+
+Wrap `Calendar` in `<Suspense>` so Next.js (or any RSC-capable framework) can stream the fallback while data loads.
+
+```tsx
+import { Suspense } from 'react';
+import { Calendar } from '@/features/calendar/calendar';
+import { CalendarSkeleton } from '@/features/calendar/skeletons/calendar-skeleton';
+
+export default function Page() {
+  return (
+    <Suspense fallback={<CalendarSkeleton />}>
+      <Calendar />
+    </Suspense>
+  );
+}
+```
+
+## Component tree
+
+`Calendar` composes the full UI internally. You do not need to assemble these pieces yourself unless you want to customise the layout.
+
+```tsx
+// Simplified internal structure
+export async function Calendar() {
+  const { events, users } = await getCalendarData();
+  return (
+    <CalendarProvider events={events} users={users} view="month">
+      <DndProvider>
+        <div className="w-full border rounded-xl">
+          <CalendarHeader />
+          <CalendarBody />
+        </div>
+      </DndProvider>
+    </CalendarProvider>
+  );
+}
+```
+
+<CardGroup cols={2}>
+  <Card title="CalendarProvider" icon="layers" href="/api/calendar-provider">
+    Context and state management for the calendar.
+  </Card>
+  <Card title="CalendarHeader" icon="layout-panel-top" href="/api/calendar-header">
+    Navigation bar, view tabs, and filter controls.
+  </Card>
+  <Card title="CalendarBody" icon="layout-panel-left" href="/api/calendar-body">
+    Renders the active view based on context state.
+  </Card>
+  <Card title="Types" icon="braces" href="/api/types">
+    Full type and interface reference.
+  </Card>
+</CardGroup>
+
+## Data fetching
+
+Internally, `Calendar` calls two functions:
+
+| Function | Returns | Source |
+|---|---|---|
+| `getEvents()` | `IEvent[]` | `requests.ts` |
+| `getUsers()` | `IUser[]` | `requests.ts` |
+
+The fetched data is forwarded directly to `CalendarProvider` as the `events` and `users` props. See the [IEvent](/api/types#ievent) and [IUser](/api/types#iuser) type definitions for the full shape of each object.
+
+## Configuration
+
+Because `Calendar` hardcodes its `CalendarProvider` defaults, the initial `view` is `"month"`. To use a different default view or badge style at the top level, either:
+
+- Edit the `view` and `badge` props inside `calendar.tsx` directly, or
+- Skip `Calendar` and compose [`CalendarProvider`](/api/calendar-provider), [`CalendarHeader`](/api/calendar-header), and [`CalendarBody`](/api/calendar-body) yourself.
+
+```tsx
+// Custom composition — full control over provider defaults
+import { CalendarProvider } from '@/features/calendar/contexts/calendar-context';
+import { CalendarHeader } from '@/features/calendar/header/calendar-header';
+import { CalendarBody } from '@/features/calendar/calendar-body';
+import { DndProvider } from '@/features/calendar/contexts/dnd-context';
+
+export default async function CustomCalendarPage() {
+  const { events, users } = await getCalendarData();
+  return (
+    <Suspense fallback={<CalendarSkeleton />}>
+      <CalendarProvider events={events} users={users} view="week" badge="dot">
+        <DndProvider>
+          <div className="w-full border rounded-xl">
+            <CalendarHeader />
+            <CalendarBody />
+          </div>
+        </DndProvider>
+      </CalendarProvider>
+    </Suspense>
+  );
+}
+```

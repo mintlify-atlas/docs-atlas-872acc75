@@ -1,0 +1,173 @@
+---
+title: "Drag and drop: move and resize calendar events"
+description: "Full Calendar ships a custom drag-and-drop system built on native browser drag events and a React context — no third-party DnD library required."
+---
+
+Drag-and-drop in Full Calendar is powered by a bespoke `DndProvider` context that coordinates mouse and drag events between `DraggableEvent` wrappers and `DroppableArea` targets. The implementation uses the browser's native HTML drag API (`draggable`, `onDragStart`, `onDragOver`, `onDrop`) rather than react-dnd or dnd-kit, keeping the bundle lean and the behaviour predictable. When an event is dropped onto a new time slot, the context recalculates `startDate` and `endDate` preserving the original duration, then calls `updateEvent` to commit the change.
+
+<Note>
+  Drag-and-drop and resize interactions are only available in the **day** and **week** views. Month, year, and agenda views render events as static read-only badges.
+</Note>
+
+## Provider setup
+
+`DndProvider` must be nested inside `CalendarProvider` because it reads `updateEvent` from the calendar context. The calendar's built-in `CalendarBody` already wraps the day and week grids with `DndProvider` — you only need to add it manually if you are building a custom view.
+
+```tsx
+import { CalendarProvider } from "@/features/calendar/contexts/calendar-context";
+import { DndProvider } from "@/features/calendar/contexts/dnd-context";
+
+export function App() {
+  return (
+    <CalendarProvider events={events} users={users}>
+      <DndProvider>
+        {/* your custom day/week grid */}
+      </DndProvider>
+    </CalendarProvider>
+  );
+}
+```
+
+## How dragging works
+
+<Steps>
+  <Step title="User picks up an event">
+    The user clicks and holds an event block. `DraggableEvent` fires `onDragStart`, calls `startDrag(event)` on the context to store the dragged event in state, and sets `opacity-50` on the block so the user can see the ghost image.
+  </Step>
+  <Step title="User moves over a time slot">
+    Each time-slot cell is wrapped in a `DroppableArea`. As the cursor enters a cell, `onDragOver` fires and adds a `bg-primary/10` highlight to give visual feedback. The highlight is removed on `onDragLeave`.
+  </Step>
+  <Step title="User releases the event">
+    `onDrop` fires on the target `DroppableArea`. The context calls `handleEventDrop(date, hour, minute)` which recalculates the new start and end times, checks that the position changed, and calls `updateEvent` with the updated event. A success toast is shown via Sonner.
+  </Step>
+  <Step title="State clears">
+    `endDrag()` sets `draggedEvent` back to `null` and `isDragging` to `false`, removing the dragging cursor and all visual hints.
+  </Step>
+</Steps>
+
+## `DraggableEvent`
+
+Wraps any event block to make it draggable. Uses `framer-motion`'s `motion.div` for the drag animation.
+
+```tsx
+import { DraggableEvent } from "@/features/calendar/dnd/draggable-event";
+
+<DraggableEvent event={event} className="rounded-md">
+  <EventBlock event={event} />
+</DraggableEvent>
+```
+
+| Prop        | Type        | Required | Description                                         |
+| ----------- | ----------- | -------- | --------------------------------------------------- |
+| `event`     | `IEvent`    | Yes      | The event being dragged. Its `id` tracks identity.  |
+| `children`  | `ReactNode` | Yes      | The rendered event block inside the draggable zone. |
+| `className` | `string`    | No       | Additional CSS classes for the wrapper.             |
+
+## `DroppableArea`
+
+Marks a time-slot cell as an eligible drop target.
+
+```tsx
+import { DroppableArea } from "@/features/calendar/dnd/droppable-area";
+
+<DroppableArea date={cellDate} hour={10} minute={30}>
+  {/* cell content */}
+</DroppableArea>
+```
+
+| Prop        | Type        | Required | Description                                                                            |
+| ----------- | ----------- | -------- | -------------------------------------------------------------------------------------- |
+| `date`      | `Date`      | Yes      | The calendar date this cell represents.                                                |
+| `hour`      | `number`    | No       | The hour component of the cell (0–23). Omit for whole-day cells like those in month view. |
+| `minute`    | `number`    | No       | The minute component (e.g. `0` or `30`).                                               |
+| `children`  | `ReactNode` | Yes      | Cell content rendered inside the drop target.                                          |
+| `className` | `string`    | No       | Additional CSS classes.                                                                |
+
+## `ResizableEvent`
+
+Enables vertical resizing of event blocks in the day and week time grids. Uses the `re-resizable` library under the hood with handles exposed on the top and bottom edges.
+
+```tsx
+import { ResizableEvent } from "@/features/calendar/dnd/resizable-event";
+
+<ResizableEvent event={event}>
+  <EventBlock event={event} />
+</ResizableEvent>
+```
+
+| Prop        | Type        | Required | Description                              |
+| ----------- | ----------- | -------- | ---------------------------------------- |
+| `event`     | `IEvent`    | Yes      | The event to resize.                     |
+| `children`  | `ReactNode` | Yes      | Event block content.                     |
+| `className` | `string`    | No       | Additional CSS classes for the wrapper.  |
+
+Resize behaviour details:
+
+- The grid scale is `96px` per hour (`PIXELS_PER_HOUR = 96`), so `1px = 1 min` at 60/96 ≈ 0.625 min/px.
+- Minimum event duration is **15 minutes**.
+- Dragging the top handle adjusts `startDate`; dragging the bottom handle adjusts `endDate`.
+- Resizing is bounded to the current calendar day (`00:00–23:59`).
+- A floating tooltip shows the live `start – end` preview while resizing.
+- On resize stop, `updateEvent` is called with the updated ISO dates.
+
+<Tip>
+  `ResizableEvent` and `DraggableEvent` are designed to be composed. Wrap a block in `DraggableEvent` first, then in `ResizableEvent`, so both interactions are available simultaneously.
+</Tip>
+
+## DnD context API
+
+Call `useDragDrop()` inside any component that is a descendant of `DndProvider`.
+
+```tsx
+import { useDragDrop } from "@/features/calendar/contexts/dnd-context";
+
+function CustomDropZone() {
+  const { isDragging, draggedEvent, handleEventDrop } = useDragDrop();
+
+  if (!isDragging) return null;
+
+  return (
+    <div
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={() => handleEventDrop(new Date("2024-07-01"), 9, 0)}
+    >
+      Drop here for 9:00 AM on July 1
+    </div>
+  );
+}
+```
+
+| Property          | Type                                              | Description                                               |
+| ----------------- | ------------------------------------------------- | --------------------------------------------------------- |
+| `draggedEvent`    | `IEvent \| null`                                  | The event currently being dragged, or `null`.             |
+| `isDragging`      | `boolean`                                         | `true` while a drag operation is in progress.             |
+| `startDrag`       | `(event: IEvent) => void`                         | Begin tracking a drag. Called by `DraggableEvent`.        |
+| `endDrag`         | `() => void`                                      | Clear drag state. Called automatically on drop or cancel. |
+| `handleEventDrop` | `(date: Date, hour?: number, minute?: number) => void` | Commit the drop to the calendar context.             |
+
+## View support matrix
+
+| View   | Drag to move | Resize |
+| ------ | ------------ | ------ |
+| Day    | Yes          | Yes    |
+| Week   | Yes          | Yes    |
+| Month  | No           | No     |
+| Year   | No           | No     |
+| Agenda | No           | No     |
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Day view" icon="calendar-day" href="/views/day-view">
+    Hourly time grid where drag and resize are fully active.
+  </Card>
+  <Card title="Week view" icon="calendar-week" href="/views/week-view">
+    Multi-column grid supporting drag across days.
+  </Card>
+  <Card title="Event management" icon="calendar-plus" href="/features/event-management">
+    Create, edit, and delete events via dialogs.
+  </Card>
+  <Card title="useCalendar hook" icon="code" href="/api/hooks">
+    Access `updateEvent` and other context functions directly.
+  </Card>
+</CardGroup>

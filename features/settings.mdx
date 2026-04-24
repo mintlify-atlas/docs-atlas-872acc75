@@ -1,0 +1,179 @@
+---
+title: "Calendar settings: time format, themes, and display"
+description: "A settings dropdown in the calendar header lets users toggle dark mode, badge style, time format, scroll position, and agenda grouping — all persisted to localStorage."
+---
+
+The `Settings` component renders a gear icon button in the calendar header. Clicking it opens a dropdown with five configurable options. Every change is written immediately to `localStorage` under the key `"calendar-settings"` via the `useLocalStorage` hook, so user preferences survive page reloads without any server-side persistence.
+
+## Opening the settings panel
+
+The settings dropdown is included in `CalendarHeader` by default. No additional configuration is required to make it appear.
+
+## Available settings
+
+<AccordionGroup>
+  <Accordion title="Dark mode" icon="moon">
+    A toggle switch that calls `setTheme("dark")` or `setTheme("light")` from `next-themes`. The icon changes between a sun and a moon based on the current theme.
+
+    ```tsx
+    import { useTheme } from "next-themes";
+
+    const { theme, setTheme } = useTheme();
+
+    // Toggle
+    setTheme(theme === "dark" ? "light" : "dark");
+    ```
+
+    <Note>
+      Dark mode state is managed by `next-themes` and is **not** stored in the `"calendar-settings"` localStorage key. It uses whichever persistence strategy `ThemeProvider` is configured with.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Use dot badge" icon="circle-dot">
+    Controls the `badgeVariant` value. When enabled (`"dot"`), events in month view are displayed as a small dot bullet. When disabled (`"colored"`), events show as a colored pill badge with the event title.
+
+    ```tsx
+    const { badgeVariant, setBadgeVariant } = useCalendar();
+
+    // Switch to dot style
+    setBadgeVariant("dot");
+
+    // Switch back to colored pill
+    setBadgeVariant("colored");
+    ```
+
+    The current variant is reflected in `badgeVariant` from `useCalendar()` and is used by the month-view day cell and the events list dialog.
+  </Accordion>
+
+  <Accordion title="Use 24-hour format" icon="clock">
+    Toggles between 24-hour (`14:00`) and 12-hour (`2:00 PM`) time display. Applies to hour labels in the day and week grids, event start/end times in all views, and the resize tooltip.
+
+    ```tsx
+    const { use24HourFormat, toggleTimeFormat } = useCalendar();
+
+    // Flip the current format
+    toggleTimeFormat();
+    ```
+
+    Read `use24HourFormat` (boolean) to conditionally format times in your own components:
+
+    ```tsx
+    import { format } from "date-fns";
+
+    const label = format(date, use24HourFormat ? "HH:mm" : "h:mm a");
+    ```
+  </Accordion>
+
+  <Accordion title="Days start at (startOfDayHour)" icon="arrow-down-to-line">
+    Sets the hour the day and week views scroll to on mount. The valid range is **0–16** (`MIN_SCROLL_HOUR` to `MAX_SCROLL_HOUR`). The scroll offset is `startOfDayHour × 96px` (one hour = 96px).
+
+    ```tsx
+    const { startOfDayHour, setStartOfDayHour } = useCalendar();
+
+    // Scroll to 9 AM on load
+    setStartOfDayHour(9);
+    ```
+
+    Values outside the 0–16 range are silently ignored by `setStartOfDayHour`.
+  </Accordion>
+
+  <Accordion title="Agenda view group by" icon="layer-group">
+    Controls how events are grouped in the agenda view. The two options are `"date"` (events grouped by calendar day) and `"color"` (events grouped by their color label).
+
+    ```tsx
+    const { agendaModeGroupBy, setAgendaModeGroupBy } = useCalendar();
+
+    // Group by color
+    setAgendaModeGroupBy("color");
+
+    // Group by date
+    setAgendaModeGroupBy("date");
+    ```
+
+    The setting is rendered in the dropdown as a radio group so only one value can be active at a time.
+  </Accordion>
+</AccordionGroup>
+
+## localStorage persistence
+
+All five calendar settings (excluding dark mode) are merged into a single object and written to `localStorage` under the key `"calendar-settings"`. The internal shape is:
+
+```typescript
+interface CalendarSettings {
+  badgeVariant: "dot" | "colored";
+  view: TCalendarView;
+  use24HourFormat: boolean;
+  startOfDayHour: number;
+  agendaModeGroupBy: "date" | "color";
+}
+```
+
+The `useLocalStorage` hook handles JSON serialisation and hydration. On the first load (or when no stored value exists), settings fall back to `DEFAULT_SETTINGS`:
+
+```typescript
+const DEFAULT_SETTINGS: CalendarSettings = {
+  badgeVariant: "colored",
+  view: "day",
+  use24HourFormat: true,
+  startOfDayHour: 8,
+  agendaModeGroupBy: "date",
+};
+```
+
+<Tip>
+  To reset all settings to defaults, call `localStorage.removeItem("calendar-settings")` and reload the page.
+</Tip>
+
+## Presetting settings via `CalendarProvider`
+
+You can override the initial `badgeVariant` and `view` at mount time using the `badge` and `view` props on `CalendarProvider`. These props take precedence over `DEFAULT_SETTINGS` but are still overridden by any values already stored in `localStorage`.
+
+```tsx
+import { CalendarProvider } from "@/features/calendar/contexts/calendar-context";
+
+<CalendarProvider
+  events={events}
+  users={users}
+  badge="dot"
+  view="week"
+>
+  <CalendarHeader />
+  <CalendarBody />
+</CalendarProvider>
+```
+
+| Prop    | Type                   | Default     | Description                                         |
+| ------- | ---------------------- | ----------- | --------------------------------------------------- |
+| `badge` | `"dot" \| "colored"`  | `"colored"` | Initial badge variant for month view event display. |
+| `view`  | `TCalendarView`        | `"day"`     | Initial calendar view.                              |
+
+<Warning>
+  If the user has previously changed their view or badge preference, the stored `localStorage` value wins over these props. Clear `"calendar-settings"` from storage if you need to enforce a specific initial state for every session.
+</Warning>
+
+## Default settings reference
+
+| Setting            | Default value | Valid values                           |
+| ------------------ | ------------- | -------------------------------------- |
+| `badgeVariant`     | `"colored"`   | `"colored"`, `"dot"`                   |
+| `view`             | `"day"`       | `"day"`, `"week"`, `"month"`, `"year"`, `"agenda"` |
+| `use24HourFormat`  | `true`        | `true`, `false`                        |
+| `startOfDayHour`   | `8`           | `0` – `16`                             |
+| `agendaModeGroupBy`| `"date"`      | `"date"`, `"color"`                    |
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Day view" icon="calendar-day" href="/views/day-view">
+    `startOfDayHour` controls the initial scroll position in this view.
+  </Card>
+  <Card title="Agenda view" icon="list" href="/views/agenda-view">
+    `agendaModeGroupBy` changes how events are grouped here.
+  </Card>
+  <Card title="Month view" icon="calendar" href="/views/month-view">
+    `badgeVariant` switches between dot and colored pill badges in this view.
+  </Card>
+  <Card title="CalendarProvider API" icon="code" href="/api/calendar-provider">
+    Full prop reference including `badge` and `view` presets.
+  </Card>
+</CardGroup>

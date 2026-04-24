@@ -1,0 +1,109 @@
+---
+title: "Month view: full-month event overview"
+description: "The month view displays a traditional calendar grid for the selected month, showing up to three event badges per day cell with an overflow indicator for busier days."
+---
+
+The month view renders a 7-column grid covering every day in the selected month, padded with overflow cells from the previous and next months to always form complete weeks. Each day cell shows up to three event badges. Days with more than three events display a `+N more` indicator. Multi-day events that span multiple cells are tracked through a position-allocation algorithm so they visually span their full date range without collisions.
+
+## Switching to month view
+
+Click the **Month** tab in the calendar header, or switch programmatically:
+
+```tsx
+import { useCalendar } from "@/features/calendar/contexts/calendar-context";
+
+function SwitchToMonthButton() {
+  const { setView } = useCalendar();
+
+  return (
+    <button onClick={() => setView("month")}>
+      Show month view
+    </button>
+  );
+}
+```
+
+## Grid layout
+
+The grid is built by `getCalendarCells`, which returns an array of `ICalendarCell` objects. Cells from the previous or next month have `currentMonth: false` and are rendered with muted styling:
+
+```typescript
+// helpers.ts
+export function getCalendarCells(selectedDate: Date): ICalendarCell[] {
+  // Returns prev-month overflow + current month + next-month overflow
+  // so the grid always contains full 7-day rows
+  return [...prevMonthCells, ...currentMonthCells, ...nextMonthCells];
+}
+```
+
+Week-day headers render in **Sun – Sat** order (`["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]`).
+
+## Event badges per cell
+
+Each day cell renders up to three events using a pre-calculated position map. The position algorithm (`calculateMonthEventPositions`) assigns multi-day events first — longest events first — so they claim consistent row positions across the week:
+
+```typescript
+// Three vertical positions are available per day (indices 0, 1, 2)
+for (let i = 0; i < 3; i++) {
+  if (eventDays.every((day) => !occupiedPositions[day][i])) {
+    position = i;
+    break;
+  }
+}
+```
+
+Events that cannot fit into positions 0–2 are excluded from the grid and counted in the `+N more` overflow indicator.
+
+## Badge variants
+
+The appearance of event badges is controlled by the `badgeVariant` context property:
+
+| Variant | Appearance |
+|---|---|
+| `"colored"` | Badge background uses the event's color (default) |
+| `"dot"` | Small colored dot beside a plain event title |
+
+Set the default variant via the `badge` prop on `CalendarProvider`:
+
+```tsx
+<CalendarProvider
+  events={events}
+  users={users}
+  badge="dot"
+>
+  <Calendar />
+</CalendarProvider>
+```
+
+Users can also change the variant at runtime through the settings panel. To change it programmatically:
+
+```tsx
+const { setBadgeVariant } = useCalendar();
+setBadgeVariant("dot");
+```
+
+The setting is persisted to `localStorage`.
+
+## Multi-day event spanning
+
+Multi-day events are passed separately from single-day events and sorted by duration (longest first) before position allocation. This ensures a multi-day event occupies the same vertical row across every cell it spans, rendering as a continuous visual band. When an event starts or ends mid-week, it is clipped to the visible month boundary.
+
+```typescript
+// Events longer than one day get first pick of row positions 0–2
+const sortedEvents = [
+  ...multiDayEvents.sort((a, b) => bDuration - aDuration || ...),
+  ...singleDayEvents.sort((a, b) => startA - startB),
+];
+```
+
+## Navigating the month
+
+The previous/next arrows in the calendar header call `navigateDate` with `addMonths` / `subMonths`, moving the `selectedDate` by one month at a time.
+
+## Related
+
+- [Year view](/views/year-view) — 12 mini monthly calendars in a single grid
+- [Agenda view](/views/agenda-view) — list-style view of events for the same month period
+- [Event management](/features/event-management) — create and edit events from month cells
+- [Settings](/features/settings) — change badge variant from the UI
+- [Configuration](/customization/configuration) — set `badge` as a provider default

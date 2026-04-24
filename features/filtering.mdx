@@ -1,0 +1,169 @@
+---
+title: "Filtering events by color and user"
+description: "Full Calendar provides two independent filters — event color and assigned user — that combine to narrow the visible event list in real time."
+---
+
+The calendar header exposes two filter controls: a color picker dropdown and a user selector. Both are powered by functions from the `useCalendar()` hook and operate on the same underlying event list. When both filters are active, only events that match the selected color **and** the selected user are shown. Clearing either filter expands the visible set back toward the other active constraint; calling `clearFilter()` resets everything at once.
+
+## Color filter
+
+The color filter dropdown is rendered by the `FilterEvents` component in the calendar header. It lists all six event colors as toggle items — clicking a color toggles it in or out of `selectedColors`. Multiple colors can be active simultaneously.
+
+```tsx
+import { useCalendar } from "@/features/calendar/contexts/calendar-context";
+
+function ColorFilterExample() {
+  const { selectedColors, filterEventsBySelectedColors, clearFilter } = useCalendar();
+
+  return (
+    <div>
+      {(["blue", "green", "red", "yellow", "purple", "orange"] as const).map(
+        (color) => (
+          <button
+            key={color}
+            onClick={() => filterEventsBySelectedColors(color)}
+            style={{ fontWeight: selectedColors.includes(color) ? "bold" : "normal" }}
+          >
+            {color}
+          </button>
+        ),
+      )}
+      <button onClick={clearFilter} disabled={selectedColors.length === 0}>
+        Clear
+      </button>
+    </div>
+  );
+}
+```
+
+### `filterEventsBySelectedColors(color: TEventColor)`
+
+Toggles a single color in the `selectedColors` array.
+
+- If `color` is **not** in `selectedColors`, it is added and the event list is filtered to events whose `color` matches any value in the new array.
+- If `color` **is** already selected, it is removed. If this empties the array, all events are restored (subject to the active user filter).
+- Events without an explicit color field fall back to `"blue"`.
+
+```tsx
+const { filterEventsBySelectedColors } = useCalendar();
+
+// Toggle blue on
+filterEventsBySelectedColors("blue");
+
+// Toggle blue off (if it was already selected)
+filterEventsBySelectedColors("blue");
+```
+
+## User filter
+
+The user selector is rendered by the `UserSelect` component. It is a `Select` control that shows avatar thumbnails and maps to `filterEventsBySelectedUser`.
+
+```tsx
+import { useCalendar } from "@/features/calendar/contexts/calendar-context";
+
+function UserFilterExample() {
+  const { users, selectedUserId, filterEventsBySelectedUser } = useCalendar();
+
+  return (
+    <select
+      value={selectedUserId}
+      onChange={(e) => filterEventsBySelectedUser(e.target.value)}
+    >
+      <option value="all">All users</option>
+      {users.map((user) => (
+        <option key={user.id} value={user.id}>
+          {user.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+```
+
+### `filterEventsBySelectedUser(userId: IUser["id"] | "all")`
+
+Sets the active user filter to a single user ID, or removes the user filter entirely.
+
+- Passing `"all"` restores events for all users (filtered events still respect any active color filter).
+- Passing a specific `userId` filters the event list to events where `event.user.id === userId`.
+
+```tsx
+const { filterEventsBySelectedUser } = useCalendar();
+
+// Show only Alice's events
+filterEventsBySelectedUser("user-alice-123");
+
+// Remove user filter
+filterEventsBySelectedUser("all");
+```
+
+<Warning>
+  The user filter replaces any previously selected user — only one user can be active at a time. The color filter, by contrast, supports multiple simultaneous selections.
+</Warning>
+
+## Clearing filters
+
+`clearFilter()` resets both the color and user filters in a single call. It also restores `filteredEvents` to the full `allEvents` array.
+
+```tsx
+const { clearFilter } = useCalendar();
+
+// Resets selectedColors → [] and selectedUserId → "all"
+clearFilter();
+```
+
+The color filter dropdown disables the **Clear Filter** menu item when no colors are selected, so the button is only interactive when something is actually filtered.
+
+## Filter state
+
+Both filter states live in `CalendarProvider` and are readable via `useCalendar()`.
+
+| Property       | Type                        | Description                                              |
+| -------------- | --------------------------- | -------------------------------------------------------- |
+| `selectedColors` | `TEventColor[]`           | Currently active color filters. Empty means no filter.   |
+| `selectedUserId` | `IUser["id"] \| "all"`   | Active user filter. `"all"` means no user filter active. |
+
+## Combined filter behaviour
+
+Color and user filters are applied in combination on the same `filteredEvents` array. The table below shows how the two filters interact:
+
+| `selectedColors`    | `selectedUserId` | Events shown                                   |
+| ------------------- | ---------------- | ---------------------------------------------- |
+| `[]` (none)         | `"all"`          | All events                                     |
+| `["blue"]`          | `"all"`          | All blue events                                |
+| `[]` (none)         | `"user-123"`     | All events assigned to user-123                |
+| `["blue", "green"]` | `"user-123"`     | Blue or green events assigned to user-123      |
+
+<Note>
+  Each filter function operates independently on `allEvents`, overwriting `filteredEvents` entirely. If you call `filterEventsBySelectedColors` while a user filter is active, the user filter is not automatically re-applied — only the color filter will be active. For custom filter logic that needs both constraints active simultaneously, use `clearFilter()` first, then re-apply both filters in sequence.
+</Note>
+
+## User selector component
+
+`UserSelect` renders a ShadCN `Select` with an avatar group showing all user thumbnails in the "All" option. Each individual item shows the user's avatar and name. When `picturePath` is `null`, the avatar renders the user's initial.
+
+```tsx
+import { UserSelect } from "@/features/calendar/header/user-select";
+
+// Drop-in replacement or addition to the calendar header
+<UserSelect />
+```
+
+`UserSelect` reads `users` and `selectedUserId` from context and calls `filterEventsBySelectedUser` on change — no props are required.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Event management" icon="calendar-plus" href="/features/event-management">
+    Create, edit, and delete events.
+  </Card>
+  <Card title="Settings" icon="gear" href="/features/settings">
+    Configure time format, themes, and display options.
+  </Card>
+  <Card title="useCalendar hook" icon="code" href="/api/hooks">
+    Full reference for all values returned by `useCalendar()`.
+  </Card>
+  <Card title="Types reference" icon="file-code" href="/api/types">
+    `TEventColor`, `IUser`, and other exported types.
+  </Card>
+</CardGroup>

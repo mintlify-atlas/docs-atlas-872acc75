@@ -1,0 +1,76 @@
+---
+title: "Full Calendar: A React Scheduling Component"
+description: "Full Calendar is a ShadCN block for Next.js that provides five calendar views, drag-and-drop event management, multi-user filtering, event resizing, and dark mode support."
+---
+
+Full Calendar is a complete scheduling UI built with React, TypeScript, Tailwind CSS 4, and ShadCN UI. It is distributed as a ShadCN **block** — not an npm package — which means the ShadCN CLI copies the source files directly into your project, giving you full ownership of the code. It supports five views (day, week, month, year, and agenda), drag-and-drop event management, event resizing, multi-user filtering, color coding, and dark mode out of the box. Try the live demo at [calendar.jeraidi.dev](https://calendar.jeraidi.dev).
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Add Full Calendar to your Next.js project in one command via the ShadCN registry.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    From install to a working calendar in under five minutes.
+  </Card>
+  <Card title="Calendar views" icon="calendar" href="/views/day-view">
+    Explore day, week, month, year, and agenda view options.
+  </Card>
+  <Card title="API reference" icon="code" href="/api/calendar">
+    Props, context, types, and hooks for full customization.
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={3}>
+  <Card title="Five calendar views" icon="table-columns">
+    Day, week, month, year, and agenda — switch between them at runtime without any configuration.
+  </Card>
+  <Card title="Drag and drop" icon="arrows-up-down-left-right">
+    Move events between time slots and dates with smooth Motion animations.
+  </Card>
+  <Card title="Event resizing" icon="up-right-and-down-left-from-center">
+    Resize events directly in day and week views using the re-resizable library.
+  </Card>
+  <Card title="Event management" icon="calendar-plus">
+    Create, edit, and delete events through built-in dialogs backed by react-hook-form and Zod validation.
+  </Card>
+  <Card title="Multi-user support" icon="users">
+    Assign events to users and filter the calendar by one or more users via the avatar-based selector.
+  </Card>
+  <Card title="Color coding" icon="palette">
+    Assign one of six colors (blue, green, red, yellow, purple, orange) to any event for at-a-glance organization.
+  </Card>
+  <Card title="Dark mode" icon="moon">
+    Full light and dark theme support via next-themes, consistent with your ShadCN design system.
+  </Card>
+  <Card title="12/24-hour clock" icon="clock">
+    Toggle between 12-hour and 24-hour time formats. The preference is persisted in localStorage.
+  </Card>
+  <Card title="Responsive design" icon="mobile">
+    Works across all viewport sizes with a mobile-first layout approach.
+  </Card>
+</CardGroup>
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16 with Turbopack |
+| Language | TypeScript 5 |
+| Styling | Tailwind CSS 4 |
+| Components | ShadCN UI and Radix UI |
+| Animations | Motion 12 (formerly Framer Motion) |
+| State | React Context and hooks |
+| Validation | Zod 4 |
+| Date handling | date-fns and React Day Picker 9 |
+
+## How it works
+
+Full Calendar is architected around a central `CalendarProvider` context that manages all state: the active view, selected date, event list, and user filters. The `Calendar` component serves as the async entry point — it fetches events and users from `requests.ts`, then renders the provider, header, and body. `CalendarBody` reads the active view from context and renders the appropriate view component dynamically.
+
+User preferences such as the preferred view, time format, and badge style are persisted to `localStorage` automatically.
+
+<Note>
+  Full Calendar is MIT licensed. You are free to use, modify, and distribute it in personal and commercial projects.
+</Note>

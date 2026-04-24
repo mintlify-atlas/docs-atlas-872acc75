@@ -1,0 +1,92 @@
+---
+title: "Year view: 12-month calendar overview"
+description: "The year view shows all 12 months as mini calendars in a responsive grid, with event count indicators on days and quick navigation to any month view."
+---
+
+The year view renders twelve mini monthly calendars — one for each month of the selected year — in a responsive grid. Days that have events display small colored dots or a count badge. Clicking a month header navigates directly to that month in the [month view](/views/month-view), letting the year view serve as a high-level navigation aid as well as an at-a-glance overview of how busy each month is.
+
+## Switching to year view
+
+Click the **Year** tab in the calendar header, or switch programmatically:
+
+```tsx
+import { useCalendar } from "@/features/calendar/contexts/calendar-context";
+
+function SwitchToYearButton() {
+  const { setView } = useCalendar();
+
+  return (
+    <button onClick={() => setView("year")}>
+      Show year view
+    </button>
+  );
+}
+```
+
+## Grid layout
+
+The twelve month panels are arranged in a CSS grid that adapts to screen width:
+
+| Breakpoint | Columns |
+|---|---|
+| Default (mobile) | 1 |
+| `sm` | 2 |
+| `md` | 3 |
+| `lg` | 4 |
+
+Each panel contains its own 7-column mini calendar built with the same `getCalendarCells` helper used by the full month view, so overflow cells from adjacent months are included to keep week rows complete.
+
+## Event indicators on days
+
+For each day cell in a mini calendar, the view checks whether any events start on that date. Days with events in the current month are interactive (wrapped in an `EventListDialog`):
+
+- **1–2 events** — one colored dot per event renders below the day number.
+- **3+ events** — the first event's dot is shown with a `+N` label beneath it.
+
+Days from the previous or next month overflow are dimmed and not interactive.
+
+```typescript
+// Year view event filtering — events starting on a given day
+const dayEvents = allEvents.filter((event) =>
+  isSameDay(new Date(event.startDate), cell.date)
+);
+```
+
+<Note>
+The year view only checks `startDate` when placing event indicators, so multi-day events only appear on the day they begin, not on every day they span.
+</Note>
+
+## Navigating to a month
+
+Clicking a month name header sets `selectedDate` to the first day of that month and switches the view to `"month"`:
+
+```tsx
+// Internally the month header button calls:
+setSelectedDate(new Date(currentYear, monthIndex, 1));
+```
+
+The view switch itself is handled by the header tab navigation — clicking the header only updates the selected date. To jump to month view and change the date in one action from your own code:
+
+```tsx
+const { setSelectedDate, setView } = useCalendar();
+
+function jumpToMonth(year: number, month: number) {
+  setSelectedDate(new Date(year, month, 1));
+  setView("month");
+}
+```
+
+## Today indicator
+
+Today's date is highlighted with a filled circle using `bg-primary text-primary-foreground` across all twelve mini calendars, making it easy to orient yourself at a glance.
+
+## Year navigation
+
+The previous/next arrows in the calendar header move the selected date by one year using `addYears` / `subYears`, re-rendering all twelve panels for the new year.
+
+## Related
+
+- [Month view](/views/month-view) — full-size month grid with event badges and multi-day spanning
+- [Agenda view](/views/agenda-view) — list all events for a month period
+- [Event management](/features/event-management) — create and manage events
+- [API: hooks](/api/hooks) — `useCalendar` hook reference

@@ -1,0 +1,194 @@
+---
+title: "Full Calendar types and interfaces: complete reference"
+description: "Complete reference for all TypeScript types and interfaces used across Full Calendar, including IEvent, IUser, TCalendarView, TEventColor, and eventSchema."
+---
+
+This page documents every public type and interface used throughout Full Calendar. Because Full Calendar is a ShadCN block, all types live in your project under `src/features/calendar/`. Import them directly from their source files when building extensions or integrations.
+
+## TCalendarView
+
+The union type for all supported calendar views. Passed as the `view` prop to `CalendarProvider` and stored in context.
+
+```typescript
+type TCalendarView = 'day' | 'week' | 'month' | 'year' | 'agenda';
+```
+
+| Value | Description |
+|---|---|
+| `"day"` | Single-day hourly timeline |
+| `"week"` | Seven-day hourly timeline |
+| `"month"` | Monthly grid |
+| `"year"` | Twelve mini-month overview |
+| `"agenda"` | Chronological event list |
+
+## TEventColor
+
+The union type for all valid event colors. Used in `IEvent.color` and by the color filter.
+
+```typescript
+type TEventColor = 'blue' | 'green' | 'red' | 'yellow' | 'purple' | 'orange';
+```
+
+The `COLORS` constant exports this set as an array:
+
+```typescript
+const COLORS: TEventColor[] = ['blue', 'green', 'red', 'yellow', 'purple', 'orange'];
+```
+
+## IUser
+
+Represents a user who can be assigned to events or selected in the user filter.
+
+```typescript
+interface IUser {
+  id: string;
+  name: string;
+  picturePath: string | null;
+}
+```
+
+<ResponseField name="id" type="string" required>
+  Unique identifier for the user. Used as the key in user filter operations.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Display name shown in the user selector and on event cards.
+</ResponseField>
+
+<ResponseField name="picturePath" type="string | null" required>
+  Path or URL to the user's avatar image. `null` when no picture is set; the UI renders a fallback initials avatar in that case.
+</ResponseField>
+
+## IEvent
+
+Represents a single calendar event.
+
+```typescript
+interface IEvent {
+  id: number;
+  startDate: string;
+  endDate: string;
+  title: string;
+  color: TEventColor;
+  description: string;
+  user: IUser;
+}
+```
+
+<ResponseField name="id" type="number" required>
+  Unique numeric identifier. Used by `updateEvent()` and `removeEvent()` to locate the event in the local list.
+</ResponseField>
+
+<ResponseField name="startDate" type="string" required>
+  ISO 8601 date-time string representing when the event begins (e.g. `"2025-06-15T09:00:00.000Z"`).
+</ResponseField>
+
+<ResponseField name="endDate" type="string" required>
+  ISO 8601 date-time string representing when the event ends.
+</ResponseField>
+
+<ResponseField name="title" type="string" required>
+  Short label displayed on the event badge and in event detail views.
+</ResponseField>
+
+<ResponseField name="color" type="TEventColor" required>
+  The color used to render the event badge. Must be one of the six values in `TEventColor`.
+</ResponseField>
+
+<ResponseField name="description" type="string" required>
+  Longer description shown in the event detail panel or edit form.
+</ResponseField>
+
+<ResponseField name="user" type="IUser" required>
+  The user the event is assigned to. Embedded directly on the event object.
+</ResponseField>
+
+## ICalendarCell
+
+Used internally by the month view to represent a single cell in the calendar grid.
+
+```typescript
+interface ICalendarCell {
+  day: number;
+  currentMonth: boolean;
+  date: Date;
+}
+```
+
+<ResponseField name="day" type="number" required>
+  The day-of-month number (1–31) to display in the cell.
+</ResponseField>
+
+<ResponseField name="currentMonth" type="boolean" required>
+  `true` when the cell belongs to the currently displayed month. `false` for leading and trailing cells from adjacent months, which are rendered with reduced opacity.
+</ResponseField>
+
+<ResponseField name="date" type="Date" required>
+  The full `Date` object for this cell. Used to compare against `selectedDate` and to look up events.
+</ResponseField>
+
+## TEventFormData / eventSchema
+
+`TEventFormData` is the inferred type from the Zod `eventSchema`. It is used to type the create/edit event form.
+
+```typescript
+import { z } from 'zod/v4';
+
+const eventSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+  description: z.string().min(1, 'Description is required'),
+  startDate: z.date({ message: 'Start date is required' }),
+  endDate: z.date({ message: 'End date is required' }),
+  color: z.enum(['blue', 'green', 'red', 'yellow', 'purple', 'orange']),
+});
+
+type TEventFormData = z.infer<typeof eventSchema>;
+```
+
+<ResponseField name="title" type="string" required>
+  Minimum length 1. Validation message: `"Title is required"`.
+</ResponseField>
+
+<ResponseField name="description" type="string" required>
+  Minimum length 1. Validation message: `"Description is required"`.
+</ResponseField>
+
+<ResponseField name="startDate" type="Date" required>
+  A JavaScript `Date` object. Note this differs from `IEvent.startDate`, which is an ISO string — the form works with `Date` objects directly and converts on submit.
+</ResponseField>
+
+<ResponseField name="endDate" type="Date" required>
+  A JavaScript `Date` object representing the event end time.
+</ResponseField>
+
+<ResponseField name="color" type="TEventColor" required>
+  Must be one of `"blue"`, `"green"`, `"red"`, `"yellow"`, `"purple"`, or `"orange"`.
+</ResponseField>
+
+## Constants
+
+These constants are exported from the configuration file and used throughout the day and week views.
+
+| Constant | Type | Value | Description |
+|---|---|---|---|
+| `HOUR_HEIGHT_PX` | `number` | `96` | Pixel height of each hour row in day/week timeline views |
+| `MIN_SCROLL_HOUR` | `number` | `0` | Minimum value for `startOfDayHour` |
+| `MAX_SCROLL_HOUR` | `number` | `16` | Maximum value for `startOfDayHour` |
+| `COLORS` | `TEventColor[]` | all six colors | Array of every valid event color value |
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="CalendarProvider" icon="layers" href="/api/calendar-provider">
+    Uses IEvent[], IUser[], TCalendarView, and TEventColor throughout its props and context.
+  </Card>
+  <Card title="Hooks" icon="webhook" href="/api/hooks">
+    Hook signatures that reference these types.
+  </Card>
+  <Card title="Event management" icon="calendar-plus" href="/features/event-management">
+    How events are created and edited using TEventFormData.
+  </Card>
+  <Card title="Filtering" icon="filter" href="/features/filtering">
+    How TEventColor and IUser drive the filter system.
+  </Card>
+</CardGroup>

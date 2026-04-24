@@ -1,0 +1,118 @@
+---
+title: "CalendarHeader: navigation bar component reference"
+description: "API reference for CalendarHeader — the navigation bar that renders date controls, view tabs, user selection, color filters, add-event button, and settings."
+---
+
+`CalendarHeader` renders the top navigation bar of the calendar. It reads all state and actions from [`CalendarProvider`](/api/calendar-provider) via `useCalendar()` and has no props of its own. Place it as a direct child of `CalendarProvider` alongside `CalendarBody`.
+
+## Usage
+
+```tsx
+import { CalendarProvider } from '@/features/calendar/contexts/calendar-context';
+import { CalendarHeader } from '@/features/calendar/header/calendar-header';
+import { CalendarBody } from '@/features/calendar/calendar-body';
+import { DndProvider } from '@/features/calendar/contexts/dnd-context';
+
+export default function CalendarPage({ events, users }) {
+  return (
+    <CalendarProvider events={events} users={users} view="month">
+      <DndProvider>
+        <div className="w-full border rounded-xl">
+          <CalendarHeader />
+          <CalendarBody />
+        </div>
+      </DndProvider>
+    </CalendarProvider>
+  );
+}
+```
+
+## Props
+
+`CalendarHeader` accepts no props. All state is consumed from context.
+
+<Note>
+  To change what the header displays (for example, the default view or badge style), configure [`CalendarProvider`](/api/calendar-provider) props instead.
+</Note>
+
+## Component tree
+
+```
+CalendarProvider
+└── CalendarHeader
+    ├── DateNavigator      ← prev / next buttons + current date label
+    ├── TodayButton        ← jump to today
+    ├── FilterEvents       ← toggle visibility by event color
+    ├── ViewTabs           ← day / week / month / year / agenda
+    ├── UserSelect         ← filter events by user
+    ├── AddEditEventDialog ← "Add Event" button to create a new event
+    └── Settings           ← time format, start of day, badge style, group-by
+```
+
+## Header elements
+
+### DateNavigator
+
+Displays the current period (day, week, month, or year depending on the active view) with previous and next arrow buttons. Clicking an arrow updates `selectedDate` in context by the appropriate interval.
+
+### TodayButton
+
+Resets `selectedDate` to the current date. The button is visually suppressed when today is already selected.
+
+### ViewTabs
+
+A tab group with one tab per `TCalendarView` value: `day`, `week`, `month`, `year`, and `agenda`. Selecting a tab calls `setView()` from context. The active tab matches `context.view`.
+
+| Tab label | View value |
+|---|---|
+| Day | `"day"` |
+| Week | `"week"` |
+| Month | `"month"` |
+| Year | `"year"` |
+| Agenda | `"agenda"` |
+
+### UserSelect
+
+A dropdown that lists all users from `context.users`. Selecting a user calls `filterEventsBySelectedUser()`. The `"all"` option is always present and clears the user filter.
+
+### FilterEvents (ColorFilter)
+
+Renders a toggle button for each value in `TEventColor`. Clicking a color calls `filterEventsBySelectedColors()` to add or remove it from the active filter. When no colors are selected, all events are shown. Use the clear button to reset via `clearFilter()`.
+
+The available colors are: `blue`, `green`, `red`, `yellow`, `purple`, `orange`.
+
+### AddEditEventDialog
+
+A button labeled **Add Event** (with a plus icon) that opens the event creation dialog. When opened this way, `startDate` and `endDate` are not pre-filled. The same dialog component is used for both creating and editing events.
+
+### SettingsDropdown
+
+A settings menu that exposes lower-frequency preferences:
+
+| Setting | Context action | Description |
+|---|---|---|
+| Time format | `toggleTimeFormat()` | Switch between 12-hour and 24-hour display |
+| Start of day | `setStartOfDayHour()` | Hour the day/week view scrolls to (0–16) |
+| Badge style | `setBadgeVariant()` | Switch between `"colored"` and `"dot"` badges |
+| Agenda group by | `setAgendaModeGroupBy()` | Group agenda events by `"date"` or `"color"` |
+
+<Tip>
+  All settings changed via the dropdown persist to `localStorage` through the [`useLocalStorage`](/api/hooks#uselocalstorage) hook, so user preferences survive page reloads.
+</Tip>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="CalendarProvider" icon="layers" href="/api/calendar-provider">
+    The context that supplies all state read by CalendarHeader.
+  </Card>
+  <Card title="CalendarBody" icon="layout-panel-left" href="/api/calendar-body">
+    The view renderer that sits alongside CalendarHeader.
+  </Card>
+  <Card title="Filtering" icon="filter" href="/features/filtering">
+    How color and user filters work end-to-end.
+  </Card>
+  <Card title="Settings" icon="gear" href="/features/settings">
+    Full documentation of the settings dropdown options.
+  </Card>
+</CardGroup>

@@ -1,0 +1,193 @@
+---
+title: "Configuring CalendarProvider props and data"
+description: "CalendarProvider is the configuration entry point for Full Calendar. Pass your events and users, set the initial view, choose a badge style, and swap in real API calls."
+---
+
+`CalendarProvider` sits at the root of every calendar tree. It accepts your event and user data, seeds the initial view and badge style, and exposes everything downstream through the `useCalendar()` hook. All other calendar components — `CalendarHeader`, `CalendarBody`, and the view renderers — must be rendered inside a `CalendarProvider`.
+
+```tsx
+import { CalendarProvider } from "@/features/calendar/contexts/calendar-context";
+import { CalendarHeader } from "@/features/calendar/header/calendar-header";
+import { CalendarBody } from "@/features/calendar/calendar-body";
+import { DndProvider } from "@/features/calendar/contexts/dnd-context";
+
+<CalendarProvider events={events} users={users} view="month" badge="colored">
+  <DndProvider>
+    <div className="w-full border rounded-xl">
+      <CalendarHeader />
+      <CalendarBody />
+    </div>
+  </DndProvider>
+</CalendarProvider>
+```
+
+## Props
+
+<ParamField path="events" type="IEvent[]" required>
+  The full list of calendar events to display. Pass all events here; filtering by user or color is handled internally by `CalendarProvider` and exposed through `useCalendar()`. See [IEvent](#ievent) below for the required shape.
+</ParamField>
+
+<ParamField path="users" type="IUser[]" required>
+  The list of users available for event assignment and for the user filter in `CalendarHeader`. Each user must have a unique `id`. See [IUser](#iuser) below for the required shape.
+</ParamField>
+
+<ParamField path="view" type="TCalendarView" default="day">
+  The initial calendar view. Valid values are `"day"`, `"week"`, `"month"`, `"year"`, and `"agenda"`. This prop seeds the initial state; once the user navigates to a different view, the active view is stored in `localStorage` under `"calendar-settings"` and the `view` prop is no longer consulted.
+</ParamField>
+
+<ParamField path="badge" type='"dot" | "colored"' default="colored">
+  The initial badge style used in month view. `"colored"` renders a pill badge with the event title. `"dot"` renders a compact color dot. Like `view`, this seeds the initial state and can be overridden by a stored user preference.
+</ParamField>
+
+<ParamField path="children" type="React.ReactNode" required>
+  The calendar UI tree. Must contain at least `CalendarHeader` and `CalendarBody` (or `Calendar` for the all-in-one layout). `DndProvider` should wrap them if you want drag-and-drop support.
+</ParamField>
+
+<Warning>
+  If the user has previously saved a `view` or `badge` preference, the value stored in `localStorage` under `"calendar-settings"` takes precedence over the props you pass. Clear that key if you need to enforce a specific initial state for every session.
+</Warning>
+
+## Data shapes
+
+### IEvent
+
+Each event you pass in `events` must conform to this interface:
+
+```typescript
+interface IEvent {
+  id: number;
+  startDate: string; // ISO-8601, e.g. "2024-06-15T09:00:00"
+  endDate: string;   // ISO-8601, e.g. "2024-06-15T09:30:00"
+  title: string;
+  color: TEventColor;
+  description: string;
+  user: IUser;
+}
+```
+
+`startDate` and `endDate` must be valid ISO-8601 strings. The calendar parses them with `new Date()` internally, so including a timezone offset is recommended for accurate placement across locales.
+
+### IUser
+
+Each user in both `users` and `event.user` must match this shape:
+
+```typescript
+interface IUser {
+  id: string;
+  name: string;
+  picturePath: string | null;
+}
+```
+
+`picturePath` should be a URL to an avatar image, or `null`. When `null`, the avatar component renders the user's initial letter as a fallback.
+
+### TCalendarView and TEventColor
+
+```typescript
+type TCalendarView = "day" | "week" | "month" | "year" | "agenda";
+
+type TEventColor = "blue" | "green" | "red" | "yellow" | "purple" | "orange";
+```
+
+For a complete listing of all exported types, see the [Types reference](/api/types).
+
+## Connecting to a real API
+
+The starter installation includes a `requests.ts` file with `getEvents` and `getUsers` functions that return hard-coded sample data. Replace these with your own API calls to load live data.
+
+```typescript
+// src/features/calendar/requests.ts
+
+export async function getEvents(): Promise<IEvent[]> {
+  const response = await fetch("/api/events");
+  if (!response.ok) throw new Error("Failed to fetch events");
+  return response.json();
+}
+
+export async function getUsers(): Promise<IUser[]> {
+  const response = await fetch("/api/users");
+  if (!response.ok) throw new Error("Failed to fetch users");
+  return response.json();
+}
+```
+
+The `Calendar` component (the all-in-one entry point) calls both functions in a `Suspense`-compatible async component. Wrap the page in `Suspense` with `CalendarSkeleton` as the fallback to handle the loading state:
+
+```tsx
+import { Suspense } from "react";
+import { Calendar } from "@/features/calendar/calendar";
+import { CalendarSkeleton } from "@/features/calendar/skeletons/calendar-skeleton";
+
+export default function CalendarPage() {
+  return (
+    <Suspense fallback={<CalendarSkeleton />}>
+      <Calendar />
+    </Suspense>
+  );
+}
+```
+
+<Tip>
+  If you are managing events in client state (e.g. via SWR or React Query), pass the data directly to `CalendarProvider` instead of using `getEvents`. The `addEvent`, `updateEvent`, and `removeEvent` functions from `useCalendar()` mutate the internal state immediately, so you can call your own mutation alongside them to keep the server in sync.
+</Tip>
+
+## Default settings
+
+`DEFAULT_SETTINGS` defines the fallback values used when no stored preference exists in `localStorage`. `CalendarProvider`'s `view` and `badge` props override the corresponding defaults at mount time, but they are still superseded by any value already in storage.
+
+| Setting             | Default       | Valid values                                          |
+| ------------------- | ------------- | ----------------------------------------------------- |
+| `badgeVariant`      | `"colored"`   | `"colored"`, `"dot"`                                  |
+| `view`              | `"day"`       | `"day"`, `"week"`, `"month"`, `"year"`, `"agenda"`    |
+| `use24HourFormat`   | `true`        | `true`, `false`                                       |
+| `startOfDayHour`    | `8`           | `0` – `16`                                            |
+| `agendaModeGroupBy` | `"date"`      | `"date"`, `"color"`                                   |
+
+`use24HourFormat`, `startOfDayHour`, and `agendaModeGroupBy` are not configurable via `CalendarProvider` props — users change them at runtime through the **Settings** dropdown.
+
+## localStorage persistence
+
+All five settings are serialised as JSON and written to `localStorage` under the key `"calendar-settings"` via the `useLocalStorage` hook. Preferences survive page reloads without any server-side storage.
+
+```typescript
+// Key written to localStorage
+"calendar-settings"
+
+// Example stored value
+{
+  "badgeVariant": "dot",
+  "view": "week",
+  "use24HourFormat": false,
+  "startOfDayHour": 9,
+  "agendaModeGroupBy": "color"
+}
+```
+
+<Note>
+  Dark mode is the exception — it is managed by `next-themes` and stored separately (typically under `"theme"`). It is not included in the `"calendar-settings"` object.
+</Note>
+
+To reset all settings to defaults:
+
+```typescript
+localStorage.removeItem("calendar-settings");
+// Then reload the page
+window.location.reload();
+```
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Theming" icon="palette" href="/customization/theming">
+    Tailwind color classes, dark mode setup, and badge variant styles.
+  </Card>
+  <Card title="Settings" icon="gear" href="/features/settings">
+    Runtime settings the user can toggle, and how they map to DEFAULT_SETTINGS.
+  </Card>
+  <Card title="CalendarProvider API" icon="code" href="/api/calendar-provider">
+    Full prop reference with type signatures.
+  </Card>
+  <Card title="Event management" icon="calendar-plus" href="/features/event-management">
+    addEvent, updateEvent, and removeEvent context functions.
+  </Card>
+</CardGroup>
